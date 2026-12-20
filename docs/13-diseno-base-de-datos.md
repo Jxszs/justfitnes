@@ -1,4 +1,4 @@
-﻿# 13 - Diseño de base de datos
+# 13 - Diseño de base de datos
 
 ## Estado
 

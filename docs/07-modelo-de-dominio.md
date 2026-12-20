@@ -1,4 +1,4 @@
-﻿# 07 - Modelo de dominio (conceptual)
+# 07 - Modelo de dominio (conceptual)
 
 Este documento define el **modelo conceptual** del MVP. No define esquema SQL, migraciones ni modelos Eloquent. El diseño físico se realizará en **JF-004**.
 
@@ -216,7 +216,7 @@ erDiagram
 
 - `WorkoutSession` histórica no se altera por cambios en `RoutineVersion` o `SessionTemplate`.
 - `AttendanceRecord` y `WorkoutSession` son complementarios: presencia no implica detalle de series; detalle implica ejecución, y la asistencia se consolida según reglas D05/D06.
-- `ScheduledSession` representa planificación; puede existir sin workout.
+- `ScheduledSession` representa planificación; puede existir sin workout. Puede tener snapshot efectivo de ejercicios para cambios de alcance día/semana/resto del plan (DB-007).
 - `WorkoutSession` puede existir sin `ScheduledSession` (entrenamiento libre/extra).
 - Las métricas (volumen, PRs, adherencia) son derivadas; no reemplazan registros fuente.
 
@@ -238,3 +238,12 @@ erDiagram
 - **D07:** papelera 30 días (`deleted_at`, `purge_after_at`) y revisiones append-only.
 - **D10:** `ulid`, `client_operation_id`, `sync_status`, `version` para idempotencia/conflictos. Conflictos compatibles se combinan; mismo campo incompatible requiere resolución manual.
 - **Modelo físico:** ver `docs/13-diseno-base-de-datos.md` y `docs/14-diccionario-datos.md`.
+
+## Ajustes JF-004.1
+
+- DB-001: papelera/purga/restauración definida para entrenamientos.
+- DB-003: peso separado en valor+unidad (planificado/real), sin FLOAT ni conversión acumulativa.
+- DB-004: propósito de serie separado de técnica/fallo/completado.
+- DB-005: recuperaciones con restricciones anti-doble-conteo.
+- DB-007: `scheduled_session_exercises` para planificación efectiva por cita/scope.
+- DB-011: sync con idempotencia y resolución de conflictos por intención explícita.

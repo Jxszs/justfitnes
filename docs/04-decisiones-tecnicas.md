@@ -33,9 +33,9 @@
 ### JF-004 (diseño de datos, pendiente de aprobación física)
 
 - **Identificadores:** `users.id` se mantiene como `BIGINT` autoincremental (starter kit). Las tablas de dominio JustFit usarán `BIGINT` autoincremental como PK interna y `ulid` (`CHAR(26)`) único como identificador estable para sync/API futura. No se usan UUID/ULID como PK en todas las tablas por defecto.
-- **Precisión numérica:** cargas/pesos en `DECIMAL` (no `FLOAT`). En SQLite se almacena como `NUMERIC/TEXT` afín según estrategia documentada; en MySQL `DECIMAL(8,3)`.
-- **Historial:** estrategia mixta (B+C): referencias a entidades + snapshot histórico de campos relevantes en ejecución/revisión.
-- **Borrado:** soft-delete para entidades recuperables (rutinas, ejercicios, entrenamientos, planificaciones) + papelera 30 días para entrenamientos (D07). Eliminación definitiva controlada; no cascada destructiva sobre historial.
+- **Precision numerica (DB-003):** cargas/medidas en `DECIMAL(10,3)` (no `FLOAT`). En SQLite se almacena como `NUMERIC` con validacion de escala en app; en MySQL `DECIMAL(10,3)`. Se guardan `value + unit` por separado para planificado y real (`planned_weight_value/unit`, `actual_weight_value/unit`, etc.), sin conversion acumulativa.
+- **Identificadores:** PK interna BIGINT + `ulid` publico/estable para recursos de dominio seleccionados (rutinas, sesiones, workouts, ejercicios) para sync futura.
+- **Borrado (DB-001):** soft-delete para entidades recuperables + papelera 30 dias para `workout_sessions` (`deleted_at`, `purge_after_at`, `deleted_by_user_id`). Restauracion disponible en plazo. Eliminacion definitiva anticipada con confirmacion. Purga fisica solo del workout y su detalle; revisiones se conservan/anonimizan minimamente. Entrenamientos eliminados no cuentan en stats.
 - **Estados:** columnas de estado separadas por dimensión (`planning_status`, `execution_status`, `attendance_status`, `sync_status`) según corresponda.
 - **Planificación MVP:** semanal fija e híbrida. Ciclos personalizados diferidos pero modelados.
 - **Vínculos Push A/B:** no se crean vínculos permanentes obligatorios entre plantillas; se permite operación selectiva "aplicar a sesiones seleccionadas".
@@ -52,7 +52,9 @@
 - **D04.6:** semana habitual/adaptada por reglas aprobadas; no guardar colores. Se permite marca explícita de clasificación en planificación.
 - **D05:** ausencia no automática al pasar medianoche; se confirma al volver. Sin motivos de inasistencia. Reorganización retrospectiva permitida conservando trazabilidad.
 - **D06:** borradores, pausa indefinida, asistencia sin detalle, extras, sustituciones temporales y series precargadas no completadas.
-- **D07:** papelera 30 días para entrenamientos; restaurar/eliminar definitivo con confirmación.
+- **D07 / DB-001:** papelera 30 dias para entrenamientos; restaurar/eliminar definitivo con confirmacion; purga fisica solo tras plazo/confirmacion; excluidos de estadisticas hasta restauracion.
+- **DB-005:** una ausencia solo puede tener una recuperacion activa; una ejecucion/attendance de recuperacion solo puede recuperar una ausencia.
+- **DB-007:** `scheduled_session_exercises` materializa planificacion efectiva por sesion para soportar cambios por alcance (solo dia/semana/resto) sin mutar rutina base.
 - **D10:** conflictos compatibles se combinan automáticamente; mismo dato modificado de forma incompatible requiere resolución manual.
 
 ## Diferencias aceptadas respecto a AgroTraza (referencia)

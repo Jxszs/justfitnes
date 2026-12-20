@@ -1,4 +1,4 @@
-﻿# 15 - Relaciones e integridad referencial
+# 15 - Relaciones e integridad referencial
 
 ## Cardinalidades principales
 

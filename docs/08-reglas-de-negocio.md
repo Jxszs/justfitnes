@@ -1,4 +1,4 @@
-﻿# 08 - Reglas de negocio
+# 08 - Reglas de negocio
 
 Las reglas se expresan de forma verificable y se relacionan con D01-D13. Cuando una regla depende de una decisión abierta, se marca como **pendiente de precisión**.
 
@@ -95,3 +95,9 @@ Las reglas se expresan de forma verificable y se relacionan con D01-D13. Cuando 
 - **RN-22 (D07):** entrenamientos eliminados van a papelera 30 días; restauración o eliminación definitiva con confirmación.
 - **RN-23 (D10):** conflictos compatibles se combinan automáticamente; conflicto incompatible sobre mismo dato requiere resolución manual.
 - **RN-24 (D09):** almacenar valor original + unidad; no usar FLOAT para cargas.
+
+## Ajustes JF-004.1
+
+- RN-24 **Unicidad con soft-delete (DB-008):** constraints de unicidad activa deben ignorar filas soft-deleted (índice parcial SQLite / estrategia equivalente MySQL).
+- RN-25 **Historial comparable (DB-009):** comparar progreso solo con mismo ejercicio, sesiones no eliminadas, series válidas/completadas según métrica, y conversión de unidad solo en lectura.
+- RN-26 **Sync idempotente (DB-011):** operaciones offline llevan `client_operation_id`; delete/restore compiten por intención explícita más reciente y auditoría.

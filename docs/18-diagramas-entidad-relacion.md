@@ -1,4 +1,4 @@
-﻿# 18 - Diagramas entidad-relación (Mermaid)
+# 18 - Diagramas entidad-relación (Mermaid)
 
 ## 1. Diagrama general MVP
 
@@ -29,7 +29,49 @@ erDiagram
     workout_sessions ||--o{ workout_exercises : contains
     workout_exercises ||--o{ workout_sets : contains
     workout_sessions ||--o{ workout_revisions : audits
-    attendance_records ||--o| attendance_recoveries : recovers
+    ATTENDANCE_RECORDS ||--o| ATTENDANCE_RECOVERIES : original_absence
+
+    WORKOUT_SESSIONS {
+        bigint id PK
+        bigint user_id FK
+        bigint scheduled_session_id FK
+        datetime started_at
+        string status
+        datetime deleted_at
+        datetime purge_after_at
+    }
+    WORKOUT_EXERCISES {
+        bigint id PK
+        bigint workout_session_id FK
+        bigint exercise_id FK
+        string name_snapshot
+        smallint order_index
+    }
+    WORKOUT_SETS {
+        bigint id PK
+        bigint workout_exercise_id FK
+        int set_number
+        string set_purpose
+        string technique_type
+        string measurement_type
+        decimal planned_weight_value
+        string planned_weight_unit
+        decimal actual_weight_value
+        string actual_weight_unit
+        string actual_load_scope
+        bool is_completed
+        bool reached_failure
+    }
+
+    SCHEDULED_SESSION_EXERCISES {
+        bigint id PK
+        bigint scheduled_session_id FK
+        bigint exercise_id FK
+        smallint order_index
+        string change_scope
+        decimal target_weight_value
+        string target_weight_unit
+    }
 ```
 
 ## 2. Identidad
@@ -175,8 +217,8 @@ erDiagram
 erDiagram
     scheduled_sessions ||--o| attendance_records : tracks
     workout_sessions ||--o| attendance_records : supports
-    attendance_records ||--o| attendance_recoveries : original
-    attendance_records ||--o| attendance_recoveries : recovery
+    ATTENDANCE_RECORDS ||--o| ATTENDANCE_RECOVERIES : original_absence
+    ATTENDANCE_RECORDS ||--o| ATTENDANCE_RECOVERIES : recovery_mark
     attendance_records {
       bigint id PK
       bigint scheduled_session_id FK
@@ -184,11 +226,14 @@ erDiagram
       string attendance_status
       bool has_detail
     }
-    attendance_recoveries {
+    ATTENDANCE_RECOVERIES {
       bigint id PK
       bigint original_attendance_record_id FK
+      bigint recovery_attendance_record_id FK
       bigint recovery_workout_session_id FK
       date recovered_on_date
+      string status
+      string status
     }
 ```
 

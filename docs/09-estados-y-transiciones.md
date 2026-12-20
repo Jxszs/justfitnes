@@ -1,4 +1,4 @@
-﻿# 09 - Estados y transiciones
+# 09 - Estados y transiciones
 
 Este documento modela estados como **dimensiones separadas**. No se debe usar un único campo `status` para representar planificación, ejecución, asistencia y sincronización a la vez (D13).
 
@@ -274,3 +274,9 @@ flowchart TD
 - La transición `ScheduledSession.Planned -> PendingConfirmation` se dispara al volver a la app cuando hay cita pasada sin registro (no por medianoche).
 - `WorkoutSession` incluye `purge_after_at` para papelera de 30 días.
 - Conflicto de sincronización: `Syncing -> Conflict -> ManualReview` cuando el mismo dato fue modificado de forma incompatible.
+
+## Ajustes JF-004.1
+
+- DB-001: purga física definitiva tras papelera/confirmación; `purge` conserva traza mínima en revisiones.
+- DB-005: recuperación activa única por ausencia original y por workout/attendance recuperador.
+- DB-007: cambios de planificación por alcance pueden materializar snapshot efectivo por cita.

@@ -64,3 +64,13 @@ Al corregir/eliminar/restaurar:
 - marcar métricas derivadas como "dirty" para usuario/rango afectado.
 - recalcular PRs, volumen, adherencia, rachas, comparables.
 - no recalcular en cascada sobre datos no afectados.
+
+## Papelera y purga definitiva (D07, DB-001)
+
+- `purge_after_at = deleted_at + 30 dias` al enviar a papelera.
+- **Restauracion:** valida solo mientras no este purgado; limpia `deleted_at`, `purge_after_at`, `deleted_by_user_id`; restaura visibilidad; registra `workout_revisions.action='restore'`.
+- **Eliminacion definitiva anticipada:** requiere accion autenticada del dueno + confirmacion explicita; no se permite por request ambiguo.
+- **Purga fisica:** transaccion controlada que elimina `workout_sessions` y detalle dependiente (`workout_exercises`, `workout_sets`). No se usa cascade delete desde `users`.
+- **Revisiones tras purga:** se conserva traza minima (`entity_ulid`, `action='purge'`, `occurred_at`, `changed_by_user_id`, motivo) y se anonimiza/elimina payload sensible (`before_json/after_json`) segun politica. `workout_session_id` puede quedar NULL para no bloquear la purga.
+- **Historial y stats:** entrenamientos en papelera o purgados no cuentan en calendario, PR, volumen, rachas ni comparacion. Restaurar recalcula proyecciones.
+- **Sync (DB-011):** delete/restore/purge generan operaciones idempotentes. Si un dispositivo offline elimina y otro edita, prevalece el evento mas reciente explicito; conflicto se registra en `sync_operations`/`workout_revisions` y requiere resolucion por servidor/regla de ultima intencion conocida.

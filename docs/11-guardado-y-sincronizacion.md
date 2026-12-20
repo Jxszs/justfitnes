@@ -106,5 +106,7 @@ No usar "last write wins" global sin reglas por tipo de entidad.
 
 - Metadatos mínimos de sync por entidad sincronizable: `ulid`, `client_operation_id`, `sync_status`, `version`, `source_device_id`, `last_synced_at`.
 - Política confirmada: combinar automáticamente cambios compatibles; conflicto incompatible sobre mismo campo => resolución manual.
-- Papelera de entrenamientos: 30 días (`deleted_at`, `purge_after_at`), restaurable.
+- Papelera de entrenamientos: 30 dias (`deleted_at`, `purge_after_at`, `deleted_by_user_id`), restaurable dentro de plazo (DB-001).
+- Eliminacion definitiva: tras 30 dias o accion manual confirmada; purga fisica de workout+detalle; revisiones minimas anonimizadas.
+- Un entrenamiento eliminado no cuenta en stats/calendario/PR; restaurado si.
 - No se implementa IndexedDB/sync en esta etapa; solo se deja el modelo preparado.
