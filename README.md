@@ -6,7 +6,7 @@ Aplicación web responsive para planificar y registrar entrenamientos, con segui
 
 ## Estado
 
-- **Etapa actual:** JF-002 (validación de base tecnológica y documentación).
+- **Etapa actual:** JF-003 (arquitectura modular y modelo de dominio definidos documentalmente).
 - **Dominio fitness:** no implementado todavía.
 - **Base:** Laravel starter kit (Vue + Inertia + TypeScript) conservado.
 
@@ -42,11 +42,18 @@ npm run check
 
 ## Documentación
 
-- `docs/01-arquitectura.md`
-- `docs/02-entorno-desarrollo.md`
-- `docs/03-flujo-trabajo.md`
-- `docs/04-decisiones-tecnicas.md`
-- `docs/05-backlog.md`
+- [`docs/01-arquitectura.md`](docs/01-arquitectura.md)
+- [`docs/02-entorno-desarrollo.md`](docs/02-entorno-desarrollo.md)
+- [`docs/03-flujo-trabajo.md`](docs/03-flujo-trabajo.md)
+- [`docs/04-decisiones-tecnicas.md`](docs/04-decisiones-tecnicas.md)
+- [`docs/05-backlog.md`](docs/05-backlog.md)
+- [`docs/06-modulos-y-responsabilidades.md`](docs/06-modulos-y-responsabilidades.md)
+- [`docs/07-modelo-de-dominio.md`](docs/07-modelo-de-dominio.md)
+- [`docs/08-reglas-de-negocio.md`](docs/08-reglas-de-negocio.md)
+- [`docs/09-estados-y-transiciones.md`](docs/09-estados-y-transiciones.md)
+- [`docs/10-seguridad-y-permisos.md`](docs/10-seguridad-y-permisos.md)
+- [`docs/11-guardado-y-sincronizacion.md`](docs/11-guardado-y-sincronizacion.md)
+- [`docs/12-convenciones-de-desarrollo.md`](docs/12-convenciones-de-desarrollo.md)
 
 ## Notas
 
