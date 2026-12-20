@@ -226,3 +226,15 @@ erDiagram
 - Tipos SQL específicos.
 - Índices, claves foráneas y estrategias de partición.
 - Estrategia exacta de JSON/columnas para snapshots de revisión.
+
+## Addendum JF-004 (decisiones confirmadas)
+
+- **D01 MVP:** se implementará inicialmente planificación `weekly_fixed` e `hybrid`; `cycle` se difiere pero el modelo la soporta (`training_periods.planning_mode`).
+- **D03 alcance:** edición desde planificador con alcance `only_this_day`, `only_this_week`, `rest_of_planning`.
+- **D03.4 / Push A-B:** independencia por `template_exercise/template_set`; no vínculos permanentes obligatorios. Aplicación masiva solo por selección explícita.
+- **D04:** movimientos ordinarios misma semana; intercambio automático; si hay varias sesiones destino, el usuario selecciona. Adelanto futuro permitido como excepción explícita.
+- **D05:** sin ausencia automática por medianoche; confirmación al volver; sin motivos. Reorganización retrospectiva con trazabilidad.
+- **D06:** borrador/pausa indefinida/finalización completa o parcial/descartar; asistencia sin detalle; extras y sustituciones temporales.
+- **D07:** papelera 30 días (`deleted_at`, `purge_after_at`) y revisiones append-only.
+- **D10:** `ulid`, `client_operation_id`, `sync_status`, `version` para idempotencia/conflictos. Conflictos compatibles se combinan; mismo campo incompatible requiere resolución manual.
+- **Modelo físico:** ver `docs/13-diseno-base-de-datos.md` y `docs/14-diccionario-datos.md`.

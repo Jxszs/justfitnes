@@ -14,6 +14,7 @@ La aplicación no debe castigar faltas: debe permitir adaptar la planificación 
 
 - **JF-001/JF-002:** base técnica validada (Laravel + Vue + Inertia + TypeScript + Tailwind + Fortify + Wayfinder + Vite Plus + Pest/Pint/Larastan + SQLite).
 - **JF-003:** arquitectura modular y modelo de dominio definidos documentalmente (sin implementación de dominio).
+- **JF-004:** diseño relacional/diccionario de datos documentado (pendiente de aprobación antes de migraciones).
 - No se ha implementado dominio fitness (rutinas, ejercicios, sesiones, nutrición, coaching, métricas corporales).
 - La autenticación y ajustes de perfil/seguridad incluidos por el starter kit se conservan sin modificaciones funcionales.
 
@@ -24,6 +25,7 @@ La aplicación no debe castigar faltas: debe permitir adaptar la planificación 
 - **Módulos futuros:** `Performance`, `Coaching`, `Nutrition`, `Recovery`, `BodyTracking`, `Recommendations`, `Notifications`, `Administration`.
 - **Regla clave:** la planificación, la ejecución, la asistencia y la sincronización son dimensiones separadas (no un único estado).
 - **Persistencia:** SQLite en desarrollo; diseño compatible con MySQL posterior.
+- **Modelo físico propuesto:** PK interna BIGINT en tablas de dominio + `ulid` estable para sync/API; `DECIMAL` para cargas; soft-delete/papelera donde aplica.
 - **API futura:** casos de uso/acciones reutilizables desde controladores web y futura API.
 
 Detalle completo:
@@ -35,6 +37,14 @@ Detalle completo:
 - [`docs/10-seguridad-y-permisos.md`](10-seguridad-y-permisos.md)
 - [`docs/11-guardado-y-sincronizacion.md`](11-guardado-y-sincronizacion.md)
 - [`docs/12-convenciones-de-desarrollo.md`](12-convenciones-de-desarrollo.md)
+- [`docs/13-diseno-base-de-datos.md`](13-diseno-base-de-datos.md)
+- [`docs/14-diccionario-datos.md`](14-diccionario-datos.md)
+- [`docs/15-relaciones-integridad.md`](15-relaciones-integridad.md)
+- [`docs/16-indices-rendimiento.md`](16-indices-rendimiento.md)
+- [`docs/17-versionado-historial.md`](17-versionado-historial.md)
+- [`docs/18-diagramas-entidad-relacion.md`](18-diagramas-entidad-relacion.md)
+- [`docs/19-validacion-modelo-datos.md`](19-validacion-modelo-datos.md)
+- [`docs/20-estrategia-migraciones.md`](20-estrategia-migraciones.md)
 
 ## Diagrama general de arquitectura
 
@@ -81,10 +91,11 @@ flowchart TB
 - Sin implementación de funcionalidades futuras fuera de etapa aprobada.
 - Dominios separados: planificación vs ejecución vs asistencia vs sincronización.
 
-## Límites de esta etapa (JF-003)
+## Límites de esta etapa (JF-004)
 
 - Sin modelos/migraciones/controladores de dominio fitness.
 - Sin cambios de autenticación.
 - Sin dashboard definitivo.
 - Sin librerías de gráficas ni sincronización offline.
 - Sin implementación de API/sincronización; solo diseño conceptual.
+- Diseño de BD **pendiente de aprobación** antes de crear migraciones.

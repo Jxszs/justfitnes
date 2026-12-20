@@ -6,7 +6,7 @@ Aplicación web responsive para planificar y registrar entrenamientos, con segui
 
 ## Estado
 
-- **Etapa actual:** JF-003 (arquitectura modular y modelo de dominio definidos documentalmente).
+- **Etapa actual:** JF-004 (diseño relacional y diccionario de datos completados documentalmente; **pendiente de aprobación antes de migraciones**).
 - **Dominio fitness:** no implementado todavía.
 - **Base:** Laravel starter kit (Vue + Inertia + TypeScript) conservado.
 
@@ -54,6 +54,15 @@ npm run check
 - [`docs/10-seguridad-y-permisos.md`](docs/10-seguridad-y-permisos.md)
 - [`docs/11-guardado-y-sincronizacion.md`](docs/11-guardado-y-sincronizacion.md)
 - [`docs/12-convenciones-de-desarrollo.md`](docs/12-convenciones-de-desarrollo.md)
+- [`docs/13-diseno-base-de-datos.md`](docs/13-diseno-base-de-datos.md)
+- [`docs/14-diccionario-datos.md`](docs/14-diccionario-datos.md)
+- [`docs/15-relaciones-integridad.md`](docs/15-relaciones-integridad.md)
+- [`docs/16-indices-rendimiento.md`](docs/16-indices-rendimiento.md)
+- [`docs/17-versionado-historial.md`](docs/17-versionado-historial.md)
+- [`docs/18-diagramas-entidad-relacion.md`](docs/18-diagramas-entidad-relacion.md)
+- [`docs/19-validacion-modelo-datos.md`](docs/19-validacion-modelo-datos.md)
+- [`docs/20-estrategia-migraciones.md`](docs/20-estrategia-migraciones.md)
+- [`docs/diagramas/justfit-database.html`](docs/diagramas/justfit-database.html) (visor local documental)
 
 ## Notas
 

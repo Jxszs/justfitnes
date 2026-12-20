@@ -84,3 +84,14 @@ Las reglas se expresan de forma verificable y se relacionan con D01-D13. Cuando 
 - Extra de próxima semana (D04.5a): no duplica ejecución; según elección conserva o libera cita futura.
 - Asistencia sin detalle (D05.3/D06.3): crea presencia sin métricas ficticias.
 - Corrección histórica (D07): recalcular métricas derivadas afectadas.
+
+## Addendum JF-004 (reglas incorporadas)
+
+- **RN-17 (D03.1):** alcance de edición explícito: solo ese día / solo esa semana / resto de la planificación.
+- **RN-18 (D01):** MVP soporta semanal fija e híbrida; ciclos personalizados quedan modelados pero diferidos.
+- **RN-19 (D04.2):** si el destino contiene varias sesiones, el usuario elige cuál intercambiar.
+- **RN-20 (D04.5a):** adelantar sesión futura es excepción explícita: extra o adelanto liberando fecha original; nunca duplicar ejecución.
+- **RN-21 (D05):** no registrar ausencia automática por medianoche; preguntar al volver. No solicitar motivos.
+- **RN-22 (D07):** entrenamientos eliminados van a papelera 30 días; restauración o eliminación definitiva con confirmación.
+- **RN-23 (D10):** conflictos compatibles se combinan automáticamente; conflicto incompatible sobre mismo dato requiere resolución manual.
+- **RN-24 (D09):** almacenar valor original + unidad; no usar FLOAT para cargas.

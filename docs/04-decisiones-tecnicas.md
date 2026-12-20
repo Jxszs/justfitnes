@@ -30,6 +30,31 @@
 - **Autorización:** Policies por recurso y scoping por propietario; Fortify se mantiene.
 - **Frontend:** organización por páginas + features + componentes reutilizables; estado de ejecución local aislado.
 
+### JF-004 (diseño de datos, pendiente de aprobación física)
+
+- **Identificadores:** `users.id` se mantiene como `BIGINT` autoincremental (starter kit). Las tablas de dominio JustFit usarán `BIGINT` autoincremental como PK interna y `ulid` (`CHAR(26)`) único como identificador estable para sync/API futura. No se usan UUID/ULID como PK en todas las tablas por defecto.
+- **Precisión numérica:** cargas/pesos en `DECIMAL` (no `FLOAT`). En SQLite se almacena como `NUMERIC/TEXT` afín según estrategia documentada; en MySQL `DECIMAL(8,3)`.
+- **Historial:** estrategia mixta (B+C): referencias a entidades + snapshot histórico de campos relevantes en ejecución/revisión.
+- **Borrado:** soft-delete para entidades recuperables (rutinas, ejercicios, entrenamientos, planificaciones) + papelera 30 días para entrenamientos (D07). Eliminación definitiva controlada; no cascada destructiva sobre historial.
+- **Estados:** columnas de estado separadas por dimensión (`planning_status`, `execution_status`, `attendance_status`, `sync_status`) según corresponda.
+- **Planificación MVP:** semanal fija e híbrida. Ciclos personalizados diferidos pero modelados.
+- **Vínculos Push A/B:** no se crean vínculos permanentes obligatorios entre plantillas; se permite operación selectiva "aplicar a sesiones seleccionadas".
+- **Semanas adaptadas:** se calcula por reglas, pero se almacena marca explícita `week_kind`/banderas en planificación para auditoría y rendimiento de calendario.
+- **Sincronización:** metadatos `ulid`, `sync_status`, `source_device_id`, `client_operation_id`, `last_synced_at`, `version` en entidades sincronizables.
+
+## Decisiones confirmadas por JF-004 (actualizan pendientes)
+
+- **D01 (parcial):** MVP implementará semanal fija e híbrida; ciclos personalizados después. Modelo debe soportar los tres modos.
+- **D03.1:** alcance de modificación en planificador: "solo ese día", "solo esa semana", "resto de la planificación".
+- **D03.4 / Push A-B:** configuraciones independientes por plantilla; sin propagación automática. Aplicación masiva solo por selección explícita del usuario.
+- **D04.2:** si destino tiene varias sesiones, el usuario selecciona cuál intercambiar.
+- **D04.5a:** se permite adelantar sesión futura como excepción explícita (extra o adelanto liberando fecha original), sin duplicar ejecución.
+- **D04.6:** semana habitual/adaptada por reglas aprobadas; no guardar colores. Se permite marca explícita de clasificación en planificación.
+- **D05:** ausencia no automática al pasar medianoche; se confirma al volver. Sin motivos de inasistencia. Reorganización retrospectiva permitida conservando trazabilidad.
+- **D06:** borradores, pausa indefinida, asistencia sin detalle, extras, sustituciones temporales y series precargadas no completadas.
+- **D07:** papelera 30 días para entrenamientos; restaurar/eliminar definitivo con confirmación.
+- **D10:** conflictos compatibles se combinan automáticamente; mismo dato modificado de forma incompatible requiere resolución manual.
+
 ## Diferencias aceptadas respecto a AgroTraza (referencia)
 
 - PHP 8.5 en entorno actual vs referencia ^8.4 en AgroTraza (compatible).
@@ -37,25 +62,22 @@
 - AgroTraza incluye dependencias de negocio/infra no necesarias para JustFit (ej. Resend/Leaflet específicos de su dominio); no se incorporan.
 - JustFit conserva `@laravel/passkeys` presente en el starter kit actual; evaluar su uso real en etapas futuras.
 
-## Decisiones pendientes
+## Decisiones pendientes (requieren aprobación de Jesús)
 
-- Motor BD definitivo para entornos futuros (SQLite vs MySQL).
-- Renombrar directorio/carpeta de proyecto (`justfitnes` -> `justfit`) o mantener alias.
-- Definir alcance exacto de D01 (orden de entrega de planificación semanal/ciclos/híbrida).
-- Definir estrategia de sincronización offline/conflictos (D10) a nivel técnico.
-- Definir esquema de versionado/auditoría para planificación y registros (D03/D07) a nivel físico (JF-004).
-- Definir convención final de idioma UI/copy y localización.
-- Definir propagación de cambios entre sesiones vinculadas (D02.3).
-- Definir alcance "semana" en edición de planificador (D03.1).
-- Definir comportamiento cuando rutina anterior venció y la siguiente espera confirmación (D02.9/D03.6).
-- Definir intercambio cuando hay varias sesiones en destino (D04.2).
-- Definir disparadores exactos de "semana adaptada" en casos límite (D04.6).
-- Definir política final de resolución de conflictos de sync (D10).
+- Orden de entrega UX para modalidades híbrida/ciclos dentro del MVP.
+- Selección de días en ciclos no semanales (post-MVP de ciclos).
+- Definición exacta de "semana" como alcance separado vs "solo esta semana" (confirmar nomenclatura UI).
+- Comportamiento cuando rutina anterior venció y la siguiente espera confirmación.
+- Disparadores exactos de "semana adaptada" en combinaciones límite.
+- Política final de merge de conflictos por campo (D10).
+- Motor BD definitivo futuro (SQLite/MySQL) para producción.
+- Política legal de retención para datos eliminados/revisiones antes de producción.
+- Si `muscle_groups` y `equipment` serán catálogos globales sembrados o también personalizables en MVP.
 
 ## Restricciones vigentes
 
 - No modificar AgroTraza.
-- No implementar funcionalidades fitness en JF-003.
+- No implementar funcionalidades fitness hasta etapa aprobada.
 - No cambiar autenticación existente.
 - No ejecutar migraciones destructivas ni resetear BD local.
 - No crear remoto/push GitHub en esta etapa.

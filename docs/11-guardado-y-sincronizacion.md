@@ -101,3 +101,10 @@ No usar "last write wins" global sin reglas por tipo de entidad.
 - Política final de resolución de conflictos por entidad/campo.
 - Tiempo de retención de cola local y compactación.
 - Soporte multi-tab en mismo navegador.
+
+## Addendum JF-004
+
+- Metadatos mínimos de sync por entidad sincronizable: `ulid`, `client_operation_id`, `sync_status`, `version`, `source_device_id`, `last_synced_at`.
+- Política confirmada: combinar automáticamente cambios compatibles; conflicto incompatible sobre mismo campo => resolución manual.
+- Papelera de entrenamientos: 30 días (`deleted_at`, `purge_after_at`), restaurable.
+- No se implementa IndexedDB/sync en esta etapa; solo se deja el modelo preparado.

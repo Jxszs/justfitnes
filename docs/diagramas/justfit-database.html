@@ -1,0 +1,1189 @@
+<!doctype html>
+<html lang="es">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width,initial-scale=1" />
+        <title>JustFit — Database Architecture</title>
+        <style>
+            :root {
+                --bg: #0b1020;
+                --panel: #121a2f;
+                --panel2: #18233d;
+                --text: #e8eefc;
+                --muted: #9fb0d0;
+                --line: #6ea8ff;
+                --line2: #33486f;
+                --accent: #7cdbb5;
+            }
+            * {
+                box-sizing: border-box;
+            }
+            body {
+                margin: 0;
+                font-family:
+                    Inter,
+                    Segoe UI,
+                    Arial,
+                    sans-serif;
+                background: var(--bg);
+                color: var(--text);
+                overflow: hidden;
+            }
+            header {
+                padding: 14px 18px;
+                border-bottom: 1px solid #22314f;
+                background: #0d1528;
+                display: flex;
+                gap: 16px;
+                align-items: center;
+                justify-content: space-between;
+            }
+            h1 {
+                margin: 0;
+                font-size: 20px;
+            }
+            .sub {
+                color: var(--muted);
+                font-size: 12px;
+            }
+            .toolbar {
+                display: flex;
+                gap: 8px;
+                flex-wrap: wrap;
+                align-items: center;
+                padding: 10px 18px;
+                border-bottom: 1px solid #22314f;
+                background: #101a2d;
+            }
+            input,
+            select,
+            button {
+                background: #17233b;
+                color: var(--text);
+                border: 1px solid #2a3b5f;
+                border-radius: 8px;
+                padding: 8px 10px;
+                font-size: 13px;
+            }
+            button {
+                cursor: pointer;
+            }
+            button:hover {
+                border-color: #5f86c5;
+            }
+            #wrap {
+                display: grid;
+                grid-template-columns: 1fr 320px;
+                height: calc(100vh - 112px);
+            }
+            #viewport {
+                position: relative;
+                overflow: hidden;
+                background: radial-gradient(
+                    circle at 20% 20%,
+                    #121b31,
+                    #0b1020 60%
+                );
+            }
+            #canvas {
+                position: absolute;
+                left: 0;
+                top: 0;
+                transform-origin: 0 0;
+            }
+            svg {
+                position: absolute;
+                left: 0;
+                top: 0;
+                overflow: visible;
+            }
+            .table {
+                position: absolute;
+                width: 290px;
+                background: var(--panel);
+                border: 1px solid #2b3f66;
+                border-radius: 12px;
+                box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+                padding: 10px 10px 8px;
+            }
+            .table .name {
+                font-weight: 700;
+                font-size: 14px;
+                margin-bottom: 2px;
+            }
+            .table .mod {
+                font-size: 11px;
+                color: var(--muted);
+                margin-bottom: 8px;
+            }
+            .col {
+                font-size: 11px;
+                padding: 3px 0;
+                border-top: 1px dashed #243555;
+                color: #d6e2fb;
+                display: flex;
+                justify-content: space-between;
+                gap: 8px;
+            }
+            .col span:last-child {
+                color: #9fb0d0;
+                text-align: right;
+            }
+            .badge {
+                display: inline-block;
+                padding: 2px 6px;
+                border-radius: 999px;
+                font-size: 10px;
+                margin-left: 6px;
+                background: #22385f;
+                color: #b8d4ff;
+            }
+            #side {
+                border-left: 1px solid #22314f;
+                background: #0f172a;
+                padding: 14px;
+                overflow: auto;
+            }
+            #side h2 {
+                font-size: 14px;
+                margin: 0 0 8px;
+            }
+            #side .muted {
+                color: var(--muted);
+                font-size: 12px;
+            }
+            .legend {
+                display: flex;
+                gap: 8px;
+                flex-wrap: wrap;
+                margin-top: 8px;
+            }
+            .dot {
+                width: 10px;
+                height: 10px;
+                border-radius: 50%;
+                display: inline-block;
+                margin-right: 6px;
+                vertical-align: middle;
+            }
+            .card {
+                background: #14203a;
+                border: 1px solid #29406a;
+                border-radius: 10px;
+                padding: 10px;
+                margin-top: 10px;
+            }
+            .small {
+                font-size: 12px;
+                color: #d4def2;
+                line-height: 1.45;
+            }
+            .module-Identity {
+                border-color: #5aa7ff;
+            }
+            .module-ExerciseCatalog {
+                border-color: #53d3a7;
+            }
+            .module-WorkoutPlans {
+                border-color: #ffbf69;
+            }
+            .module-Scheduling {
+                border-color: #c792ea;
+            }
+            .module-Workouts {
+                border-color: #ff7b9c;
+            }
+            .module-Attendance {
+                border-color: #7ee787;
+            }
+            .module-History {
+                border-color: #f2cc60;
+            }
+            .module-SyncFuture {
+                border-color: #8ab4f8;
+            }
+            .hidden {
+                display: none !important;
+            }
+        </style>
+    </head>
+    <body>
+        <header>
+            <div>
+                <h1>JustFit — Database Architecture</h1>
+                <div class="sub">
+                    Visor local documental (JF-004). No forma parte de la app
+                    Laravel.
+                </div>
+            </div>
+            <div class="sub">Zoom rueda / arrastrar lienzo / clic en tabla</div>
+        </header>
+        <div class="toolbar">
+            <label
+                >Módulo
+                <select id="moduleFilter">
+                    <option value="all">Todos</option>
+                </select></label
+            >
+            <label
+                >Buscar <input id="search" placeholder="tabla o campo"
+            /></label>
+            <button id="reset">Restablecer vista</button>
+            <button id="zoomIn">+</button><button id="zoomOut">-</button>
+            <span class="sub" id="count"></span>
+        </div>
+        <div id="wrap">
+            <div id="viewport">
+                <div id="canvas">
+                    <svg id="lines" width="3200" height="2600"></svg>
+                </div>
+            </div>
+            <aside id="side">
+                <h2>Detalle</h2>
+                <div class="muted">
+                    Selecciona una tabla para ver campos y relaciones.
+                </div>
+                <div class="legend" id="legend"></div>
+                <div id="detail" class="card small">Sin selección.</div>
+            </aside>
+        </div>
+        <script>
+            const data = {
+                nodes: [
+                    {
+                        name: 'users',
+                        module: 'Identity',
+                        columns: [
+                            { name: 'id', type: 'bigint PK' },
+                            { name: 'name', type: 'string' },
+                            { name: 'email', type: 'string UQ' },
+                            { name: 'password', type: 'string' },
+                            { name: 'two_factor_*', type: '2FA' },
+                            { name: 'timestamps', type: 'datetime' },
+                        ],
+                    },
+                    {
+                        name: 'password_reset_tokens',
+                        module: 'Identity',
+                        columns: [
+                            { name: 'email', type: 'PK' },
+                            { name: 'token', type: 'string' },
+                            { name: 'created_at', type: 'datetime' },
+                        ],
+                    },
+                    {
+                        name: 'sessions',
+                        module: 'Identity',
+                        columns: [
+                            { name: 'id', type: 'PK string' },
+                            { name: 'user_id', type: 'FK nullable' },
+                            { name: 'last_activity', type: 'int' },
+                        ],
+                    },
+                    {
+                        name: 'passkeys',
+                        module: 'Identity',
+                        columns: [
+                            { name: 'id', type: 'PK' },
+                            { name: 'user_id', type: 'FK' },
+                            { name: 'credential_id', type: 'UQ' },
+                            { name: 'credential', type: 'json' },
+                        ],
+                    },
+                    {
+                        name: 'user_profiles',
+                        module: 'Identity',
+                        columns: [
+                            { name: 'id', type: 'bigint' },
+                            { name: 'ulid', type: 'char(26)' },
+                            { name: 'user_id', type: 'bigint' },
+                            { name: 'display_name', type: 'string(100)' },
+                            { name: 'birth_year', type: 'smallint' },
+                            { name: 'sex', type: 'enum' },
+                            { name: 'height_cm', type: 'decimal(5,2)' },
+                            { name: 'bio', type: 'text' },
+                            { name: 'created_at/updated_at', type: 'datetime' },
+                        ],
+                    },
+                    {
+                        name: 'user_preferences',
+                        module: 'Identity',
+                        columns: [
+                            { name: 'id', type: 'bigint' },
+                            { name: 'ulid', type: 'char(26)' },
+                            { name: 'user_id', type: 'bigint' },
+                            { name: 'timezone', type: 'string(64)' },
+                            { name: 'locale', type: 'string(10)' },
+                            { name: 'week_starts_on', type: 'tinyint' },
+                            { name: 'weight_unit', type: 'enum' },
+                            { name: 'distance_unit', type: 'enum' },
+                            { name: 'body_weight_unit', type: 'enum' },
+                            { name: 'show_seconds', type: 'bool' },
+                            { name: 'created_at/updated_at', type: 'datetime' },
+                        ],
+                    },
+                    {
+                        name: 'exercises',
+                        module: 'ExerciseCatalog',
+                        columns: [
+                            { name: 'id', type: 'bigint' },
+                            { name: 'ulid', type: 'char(26)' },
+                            { name: 'user_id', type: 'bigint' },
+                            { name: 'name', type: 'string(120)' },
+                            { name: 'normalized_name', type: 'string(140)' },
+                            { name: 'type', type: 'enum' },
+                            { name: 'tracking_mode', type: 'enum' },
+                            { name: 'default_weight_unit', type: 'enum' },
+                            { name: 'supports_weight', type: 'bool' },
+                            { name: 'supports_reps', type: 'bool' },
+                            { name: 'supports_duration', type: 'bool' },
+                            { name: 'supports_distance', type: 'bool' },
+                        ],
+                    },
+                    {
+                        name: 'exercise_variants',
+                        module: 'ExerciseCatalog',
+                        columns: [
+                            { name: 'id/ulid', type: 'PK/char26' },
+                            { name: 'exercise_id', type: 'FK' },
+                            { name: 'user_id', type: 'FK' },
+                            { name: 'name', type: 'string(120)' },
+                            { name: 'notes', type: 'text' },
+                            {
+                                name: 'created_at/updated_at/deleted_at',
+                                type: 'datetime',
+                            },
+                        ],
+                    },
+                    {
+                        name: 'muscle_groups',
+                        module: 'ExerciseCatalog',
+                        columns: [
+                            { name: 'id', type: 'bigint' },
+                            { name: 'slug', type: 'string(80)' },
+                            { name: 'name', type: 'string(80)' },
+                            { name: 'parent_id', type: 'bigint' },
+                            { name: 'created_at/updated_at', type: 'datetime' },
+                        ],
+                    },
+                    {
+                        name: 'exercise_muscle_group',
+                        module: 'ExerciseCatalog',
+                        columns: [
+                            { name: 'exercise_id', type: 'FK' },
+                            { name: 'muscle_group_id', type: 'FK' },
+                            { name: 'role', type: 'enum' },
+                            { name: 'created_at/updated_at', type: 'datetime' },
+                        ],
+                    },
+                    {
+                        name: 'equipment',
+                        module: 'ExerciseCatalog',
+                        columns: [],
+                    },
+                    {
+                        name: 'exercise_equipment',
+                        module: 'ExerciseCatalog',
+                        columns: [
+                            { name: 'id', type: 'bigint PK' },
+                            { name: 'ulid', type: 'char(26) UQ' },
+                            { name: 'user_id', type: 'FK users.id' },
+                        ],
+                    },
+                    {
+                        name: 'training_splits',
+                        module: 'WorkoutPlans',
+                        columns: [
+                            { name: 'id/ulid/user_id', type: 'ids' },
+                            { name: 'name', type: 'string(100)' },
+                            { name: 'split_type', type: 'enum' },
+                            { name: 'days_per_cycle', type: 'tinyint' },
+                            { name: 'description', type: 'text' },
+                            {
+                                name: 'is_archived/deleted_at',
+                                type: 'bool/date',
+                            },
+                            { name: 'timestamps', type: 'datetime' },
+                        ],
+                    },
+                    {
+                        name: 'routines',
+                        module: 'WorkoutPlans',
+                        columns: [
+                            { name: 'id/ulid/user_id', type: 'ids' },
+                            { name: 'training_split_id', type: 'FK' },
+                            { name: 'name', type: 'string(120)' },
+                            { name: 'goal', type: 'string(120)' },
+                            { name: 'status', type: 'enum' },
+                            { name: 'is_main', type: 'bool' },
+                            { name: 'starts_on/ends_on', type: 'date' },
+                            {
+                                name: 'activated_at/archived_at',
+                                type: 'datetime',
+                            },
+                            { name: 'deleted_at', type: 'datetime' },
+                            { name: 'timestamps', type: 'datetime' },
+                        ],
+                    },
+                    {
+                        name: 'routine_versions',
+                        module: 'WorkoutPlans',
+                        columns: [
+                            { name: 'id/ulid/routine_id/user_id', type: 'ids' },
+                            { name: 'version_number', type: 'int' },
+                            { name: 'status', type: 'enum' },
+                            { name: 'source_version_id', type: 'FK self' },
+                            { name: 'published_at', type: 'datetime' },
+                            { name: 'change_scope', type: 'enum' },
+                            { name: 'notes', type: 'text' },
+                            { name: 'created_by_user_id', type: 'FK users' },
+                            { name: 'timestamps/deleted_at', type: 'datetime' },
+                        ],
+                    },
+                    {
+                        name: 'session_templates',
+                        module: 'WorkoutPlans',
+                        columns: [
+                            {
+                                name: 'id/ulid/routine_version_id/user_id',
+                                type: 'ids',
+                            },
+                            { name: 'name', type: 'string(120)' },
+                            { name: 'slug', type: 'string(140)' },
+                            { name: 'order_index', type: 'smallint' },
+                            { name: 'day_label', type: 'string(30)' },
+                            {
+                                name: 'estimated_duration_min',
+                                type: 'smallint',
+                            },
+                            { name: 'notes', type: 'text' },
+                            { name: 'is_archived', type: 'bool' },
+                            { name: 'timestamps/deleted_at', type: 'datetime' },
+                        ],
+                    },
+                    {
+                        name: 'template_exercises',
+                        module: 'WorkoutPlans',
+                        columns: [
+                            {
+                                name: 'id/ulid/session_template_id/user_id/exercise_id',
+                                type: 'ids',
+                            },
+                            { name: 'exercise_variant_id', type: 'FK' },
+                            { name: 'order_index', type: 'smallint' },
+                            { name: 'block_type', type: 'enum' },
+                            { name: 'target_sets_count', type: 'smallint' },
+                            { name: 'target_reps_min/max', type: 'smallint' },
+                            {
+                                name: 'target_weight_value',
+                                type: 'decimal(8,3)',
+                            },
+                            { name: 'target_weight_unit', type: 'enum' },
+                            { name: 'target_duration_seconds', type: 'int' },
+                            { name: 'rest_seconds', type: 'smallint' },
+                            { name: 'notes', type: 'text' },
+                            { name: 'is_optional', type: 'bool' },
+                        ],
+                    },
+                    {
+                        name: 'template_sets',
+                        module: 'WorkoutPlans',
+                        columns: [
+                            {
+                                name: 'id/ulid/template_exercise_id/user_id',
+                                type: 'ids',
+                            },
+                            { name: 'set_number', type: 'smallint' },
+                            { name: 'set_type', type: 'enum' },
+                            { name: 'target_reps_min/max', type: 'smallint' },
+                            {
+                                name: 'target_weight_value',
+                                type: 'decimal(8,3)',
+                            },
+                            { name: 'target_weight_unit', type: 'enum' },
+                            { name: 'target_duration_seconds', type: 'int' },
+                            { name: 'target_rpe', type: 'decimal(3,1)' },
+                            { name: 'is_completed_by_default', type: 'bool' },
+                            { name: 'notes', type: 'text' },
+                            { name: 'timestamps', type: 'datetime' },
+                        ],
+                    },
+                    {
+                        name: 'training_periods',
+                        module: 'WorkoutPlans',
+                        columns: [
+                            {
+                                name: 'id/ulid/user_id/routine_id/routine_version_id',
+                                type: 'ids',
+                            },
+                            { name: 'name', type: 'string(120)' },
+                            { name: 'planning_mode', type: 'enum' },
+                            { name: 'status', type: 'enum' },
+                            { name: 'starts_on/ends_on', type: 'date' },
+                            { name: 'auto_activate', type: 'bool' },
+                            { name: 'requires_confirmation', type: 'bool' },
+                            { name: 'activated_at', type: 'datetime' },
+                            { name: 'is_main', type: 'bool' },
+                            { name: 'notes', type: 'text' },
+                            { name: 'timestamps/deleted_at', type: 'datetime' },
+                        ],
+                    },
+                    {
+                        name: 'training_goals',
+                        module: 'WorkoutPlans',
+                        columns: [
+                            {
+                                name: 'id/ulid/training_period_id/user_id',
+                                type: 'ids',
+                            },
+                            { name: 'goal_type', type: 'enum' },
+                            { name: 'title', type: 'string(120)' },
+                            { name: 'description', type: 'text' },
+                            { name: 'target_metric', type: 'string(50)' },
+                            { name: 'target_value', type: 'decimal(10,3)' },
+                            { name: 'target_unit', type: 'string(20)' },
+                            { name: 'status', type: 'enum' },
+                            { name: 'timestamps', type: 'datetime' },
+                        ],
+                    },
+                    {
+                        name: 'weekly_plans',
+                        module: 'Scheduling',
+                        columns: [
+                            {
+                                name: 'id/ulid/user_id/training_period_id',
+                                type: 'ids',
+                            },
+                            { name: 'week_start_date', type: 'date' },
+                            { name: 'week_end_date', type: 'date' },
+                            { name: 'week_kind', type: 'enum' },
+                            { name: 'adaptation_reason', type: 'string(50)' },
+                            { name: 'is_locked', type: 'bool' },
+                            { name: 'notes', type: 'text' },
+                            { name: 'timestamps/deleted_at', type: 'datetime' },
+                        ],
+                    },
+                    {
+                        name: 'scheduled_sessions',
+                        module: 'Scheduling',
+                        columns: [
+                            {
+                                name: 'id/ulid/user_id/training_period_id/weekly_plan_id/session_template_id/routine_version_id',
+                                type: 'ids',
+                            },
+                            { name: 'original_scheduled_date', type: 'date' },
+                            { name: 'scheduled_date', type: 'date' },
+                            { name: 'scheduled_time', type: 'time' },
+                            { name: 'order_index', type: 'smallint' },
+                            { name: 'duration_estimate_min', type: 'smallint' },
+                            { name: 'planning_status', type: 'enum' },
+                            { name: 'session_kind', type: 'enum' },
+                            { name: 'is_extraordinary', type: 'bool' },
+                            { name: 'is_recovery_slot', type: 'bool' },
+                            { name: 'source_type', type: 'enum' },
+                            { name: 'moved_from_session_id', type: 'FK self' },
+                        ],
+                    },
+                    {
+                        name: 'schedule_exceptions',
+                        module: 'Scheduling',
+                        columns: [
+                            {
+                                name: 'id/ulid/user_id/scheduled_session_id/weekly_plan_id',
+                                type: 'ids',
+                            },
+                            { name: 'exception_type', type: 'enum' },
+                            { name: 'effective_from_date', type: 'date' },
+                            { name: 'effective_to_date', type: 'date' },
+                            { name: 'metadata_json', type: 'json' },
+                            { name: 'created_by_user_id', type: 'FK' },
+                            { name: 'timestamps', type: 'datetime' },
+                        ],
+                    },
+                    {
+                        name: 'reschedule_events',
+                        module: 'Scheduling',
+                        columns: [
+                            { name: 'id/ulid/user_id', type: 'ids' },
+                            { name: 'source_scheduled_session_id', type: 'FK' },
+                            { name: 'target_scheduled_session_id', type: 'FK' },
+                            { name: 'event_type', type: 'enum' },
+                            { name: 'reason_code', type: 'string(50)' },
+                            { name: 'before_date/after_date', type: 'date' },
+                            { name: 'metadata_json', type: 'json' },
+                            { name: 'created_by_user_id', type: 'FK' },
+                            { name: 'created_at', type: 'datetime' },
+                        ],
+                    },
+                    {
+                        name: 'workout_sessions',
+                        module: 'Workouts',
+                        columns: [
+                            {
+                                name: 'id/ulid/user_id/scheduled_session_id/routine_version_id/session_template_id',
+                                type: 'ids',
+                            },
+                            { name: 'status', type: 'enum' },
+                            { name: 'execution_kind', type: 'enum' },
+                            { name: 'started_at', type: 'datetime' },
+                            { name: 'paused_at', type: 'datetime' },
+                            { name: 'resumed_at', type: 'datetime' },
+                            { name: 'finished_at', type: 'datetime' },
+                            { name: 'duration_seconds', type: 'int' },
+                            { name: 'local_timezone', type: 'string(64)' },
+                            { name: 'started_on_local_date', type: 'date' },
+                            { name: 'perceived_effort', type: 'tinyint' },
+                            { name: 'notes', type: 'text' },
+                        ],
+                    },
+                    {
+                        name: 'workout_exercises',
+                        module: 'Workouts',
+                        columns: [
+                            {
+                                name: 'id/ulid/user_id/workout_session_id/exercise_id/template_exercise_id',
+                                type: 'ids',
+                            },
+                            { name: 'exercise_variant_id', type: 'FK' },
+                            { name: 'original_exercise_id', type: 'FK' },
+                            { name: 'name_snapshot', type: 'string(120)' },
+                            { name: 'order_index', type: 'smallint' },
+                            { name: 'block_type', type: 'enum' },
+                            { name: 'is_extra', type: 'bool' },
+                            { name: 'is_substitution', type: 'bool' },
+                            {
+                                name: 'substitution_reason',
+                                type: 'string(120)',
+                            },
+                            { name: 'notes', type: 'text' },
+                            {
+                                name: 'sync_status/client_operation_id/version',
+                                type: 'sync',
+                            },
+                            { name: 'timestamps/deleted_at', type: 'datetime' },
+                        ],
+                    },
+                    {
+                        name: 'workout_sets',
+                        module: 'Workouts',
+                        columns: [
+                            {
+                                name: 'id/ulid/user_id/workout_exercise_id',
+                                type: 'ids',
+                            },
+                            { name: 'set_number', type: 'smallint' },
+                            { name: 'set_type', type: 'enum' },
+                            { name: 'planned_reps_min/max', type: 'smallint' },
+                            { name: 'actual_reps', type: 'smallint' },
+                            {
+                                name: 'planned_weight_value',
+                                type: 'decimal(8,3)',
+                            },
+                            {
+                                name: 'actual_weight_value',
+                                type: 'decimal(8,3)',
+                            },
+                            { name: 'weight_unit', type: 'enum' },
+                            { name: 'load_type', type: 'enum' },
+                            { name: 'is_unilateral', type: 'bool' },
+                            { name: 'side', type: 'enum' },
+                            { name: 'load_scope', type: 'enum' },
+                        ],
+                    },
+                    {
+                        name: 'attendance_records',
+                        module: 'Attendance',
+                        columns: [
+                            {
+                                name: 'id/ulid/user_id/scheduled_session_id/workout_session_id',
+                                type: 'ids',
+                            },
+                            { name: 'attendance_status', type: 'enum' },
+                            { name: 'source', type: 'enum' },
+                            { name: 'recorded_for_date', type: 'date' },
+                            { name: 'recorded_at', type: 'datetime' },
+                            { name: 'confirmed_at', type: 'datetime' },
+                            { name: 'absence_confirmed', type: 'bool' },
+                            { name: 'has_detail', type: 'bool' },
+                            { name: 'notes', type: 'text' },
+                            {
+                                name: 'sync_status/client_operation_id/version',
+                                type: 'sync',
+                            },
+                            { name: 'timestamps/deleted_at', type: 'datetime' },
+                        ],
+                    },
+                    {
+                        name: 'attendance_recoveries',
+                        module: 'Attendance',
+                        columns: [
+                            { name: 'id/ulid/user_id', type: 'ids' },
+                            {
+                                name: 'original_attendance_record_id',
+                                type: 'FK',
+                            },
+                            {
+                                name: 'recovery_attendance_record_id',
+                                type: 'FK',
+                            },
+                            { name: 'recovery_workout_session_id', type: 'FK' },
+                            { name: 'recovered_on_date', type: 'date' },
+                            { name: 'strategy', type: 'enum' },
+                            { name: 'notes', type: 'text' },
+                            { name: 'timestamps', type: 'datetime' },
+                        ],
+                    },
+                    {
+                        name: 'workout_revisions',
+                        module: 'History',
+                        columns: [
+                            {
+                                name: 'id/ulid/user_id/workout_session_id',
+                                type: 'ids',
+                            },
+                            { name: 'entity_type', type: 'string(50)' },
+                            { name: 'entity_id', type: 'bigint' },
+                            { name: 'action', type: 'enum' },
+                            { name: 'reason', type: 'string(255)' },
+                            { name: 'before_json', type: 'json' },
+                            { name: 'after_json', type: 'json' },
+                            { name: 'changed_by_user_id', type: 'FK' },
+                            { name: 'source', type: 'enum' },
+                            { name: 'created_at', type: 'datetime' },
+                        ],
+                    },
+                    {
+                        name: 'sync_operations',
+                        module: 'SyncFuture',
+                        columns: [],
+                    },
+                    {
+                        name: 'device_registrations',
+                        module: 'SyncFuture',
+                        columns: [],
+                    },
+                ],
+                rels: [
+                    ['users', 'user_profiles', '1:1'],
+                    ['users', 'user_preferences', '1:1'],
+                    ['users', 'exercises', '1:N'],
+                    ['users', 'routines', '1:N'],
+                    ['users', 'training_periods', '1:N'],
+                    ['users', 'scheduled_sessions', '1:N'],
+                    ['users', 'workout_sessions', '1:N'],
+                    ['users', 'attendance_records', '1:N'],
+                    ['exercises', 'exercise_variants', '1:N'],
+                    ['exercises', 'exercise_muscle_group', '1:N'],
+                    ['muscle_groups', 'exercise_muscle_group', '1:N'],
+                    ['exercises', 'exercise_equipment', '1:N'],
+                    ['equipment', 'exercise_equipment', '1:N'],
+                    ['training_splits', 'routines', '1:N'],
+                    ['routines', 'routine_versions', '1:N'],
+                    ['routine_versions', 'session_templates', '1:N'],
+                    ['session_templates', 'template_exercises', '1:N'],
+                    ['template_exercises', 'template_sets', '1:N'],
+                    ['exercises', 'template_exercises', '1:N'],
+                    ['routines', 'training_periods', '1:N'],
+                    ['routine_versions', 'training_periods', '1:N'],
+                    ['training_periods', 'training_goals', '1:N'],
+                    ['training_periods', 'weekly_plans', '1:N'],
+                    ['training_periods', 'scheduled_sessions', '1:N'],
+                    ['weekly_plans', 'scheduled_sessions', '1:N'],
+                    ['session_templates', 'scheduled_sessions', '1:N'],
+                    ['scheduled_sessions', 'schedule_exceptions', '1:N'],
+                    ['scheduled_sessions', 'reschedule_events', '1:N'],
+                    ['scheduled_sessions', 'workout_sessions', '1:N'],
+                    ['session_templates', 'workout_sessions', '1:N'],
+                    ['workout_sessions', 'workout_exercises', '1:N'],
+                    ['workout_exercises', 'workout_sets', '1:N'],
+                    ['exercises', 'workout_exercises', '1:N'],
+                    ['template_exercises', 'workout_exercises', '1:N'],
+                    ['workout_sessions', 'workout_revisions', '1:N'],
+                    ['scheduled_sessions', 'attendance_records', '1:1'],
+                    ['workout_sessions', 'attendance_records', '1:0..1'],
+                    ['attendance_records', 'attendance_recoveries', '1:0..1'],
+                    ['users', 'device_registrations', '1:N'],
+                    ['users', 'sync_operations', '1:N'],
+                    ['device_registrations', 'sync_operations', '1:N'],
+                ],
+                positions: {
+                    users: { x: 60, y: 80, module: 'Identity' },
+                    password_reset_tokens: {
+                        x: 60,
+                        y: 290,
+                        module: 'Identity',
+                    },
+                    sessions: { x: 60, y: 500, module: 'Identity' },
+                    passkeys: { x: 60, y: 710, module: 'Identity' },
+                    user_profiles: { x: 60, y: 920, module: 'Identity' },
+                    user_preferences: { x: 60, y: 1130, module: 'Identity' },
+                    exercises: { x: 400, y: 80, module: 'ExerciseCatalog' },
+                    exercise_variants: {
+                        x: 400,
+                        y: 290,
+                        module: 'ExerciseCatalog',
+                    },
+                    muscle_groups: {
+                        x: 400,
+                        y: 500,
+                        module: 'ExerciseCatalog',
+                    },
+                    exercise_muscle_group: {
+                        x: 400,
+                        y: 710,
+                        module: 'ExerciseCatalog',
+                    },
+                    equipment: { x: 400, y: 920, module: 'ExerciseCatalog' },
+                    exercise_equipment: {
+                        x: 400,
+                        y: 1130,
+                        module: 'ExerciseCatalog',
+                    },
+                    training_splits: { x: 740, y: 80, module: 'WorkoutPlans' },
+                    routines: { x: 740, y: 290, module: 'WorkoutPlans' },
+                    routine_versions: {
+                        x: 740,
+                        y: 500,
+                        module: 'WorkoutPlans',
+                    },
+                    session_templates: {
+                        x: 740,
+                        y: 710,
+                        module: 'WorkoutPlans',
+                    },
+                    template_exercises: {
+                        x: 740,
+                        y: 920,
+                        module: 'WorkoutPlans',
+                    },
+                    template_sets: { x: 740, y: 1130, module: 'WorkoutPlans' },
+                    training_periods: {
+                        x: 740,
+                        y: 1340,
+                        module: 'WorkoutPlans',
+                    },
+                    training_goals: { x: 740, y: 1550, module: 'WorkoutPlans' },
+                    weekly_plans: { x: 1080, y: 80, module: 'Scheduling' },
+                    scheduled_sessions: {
+                        x: 1080,
+                        y: 290,
+                        module: 'Scheduling',
+                    },
+                    schedule_exceptions: {
+                        x: 1080,
+                        y: 500,
+                        module: 'Scheduling',
+                    },
+                    reschedule_events: {
+                        x: 1080,
+                        y: 710,
+                        module: 'Scheduling',
+                    },
+                    workout_sessions: { x: 1420, y: 80, module: 'Workouts' },
+                    workout_exercises: { x: 1420, y: 290, module: 'Workouts' },
+                    workout_sets: { x: 1420, y: 500, module: 'Workouts' },
+                    attendance_records: {
+                        x: 1760,
+                        y: 80,
+                        module: 'Attendance',
+                    },
+                    attendance_recoveries: {
+                        x: 1760,
+                        y: 290,
+                        module: 'Attendance',
+                    },
+                    workout_revisions: { x: 2100, y: 80, module: 'History' },
+                    sync_operations: { x: 2440, y: 80, module: 'SyncFuture' },
+                    device_registrations: {
+                        x: 2440,
+                        y: 290,
+                        module: 'SyncFuture',
+                    },
+                },
+                module_order: [
+                    'Identity',
+                    'ExerciseCatalog',
+                    'WorkoutPlans',
+                    'Scheduling',
+                    'Workouts',
+                    'Attendance',
+                    'History',
+                    'SyncFuture',
+                ],
+            };
+            const colors = {
+                Identity: '#5aa7ff',
+                ExerciseCatalog: '#53d3a7',
+                WorkoutPlans: '#ffbf69',
+                Scheduling: '#c792ea',
+                Workouts: '#ff7b9c',
+                Attendance: '#7ee787',
+                History: '#f2cc60',
+                SyncFuture: '#8ab4f8',
+            };
+            const canvas = document.getElementById('canvas'),
+                lines = document.getElementById('lines'),
+                viewport = document.getElementById('viewport');
+            const moduleFilter = document.getElementById('moduleFilter'),
+                search = document.getElementById('search'),
+                detail = document.getElementById('detail'),
+                count = document.getElementById('count');
+            let scale = 0.75,
+                pan = { x: 20, y: 20 },
+                selected = null;
+            data.module_order.forEach((m) => {
+                const o = document.createElement('option');
+                o.value = m;
+                o.textContent = m;
+                moduleFilter.appendChild(o);
+                const l = document.createElement('div');
+                l.innerHTML =
+                    '<span class="dot" style="background:' +
+                    colors[m] +
+                    '"></span>' +
+                    m;
+                document.getElementById('legend').appendChild(l);
+            });
+            function applyTransform() {
+                canvas.style.transform =
+                    'translate(' +
+                    pan.x +
+                    'px,' +
+                    pan.y +
+                    'px) scale(' +
+                    scale +
+                    ')';
+            }
+            function nodeByName(n) {
+                return data.nodes.find((x) => x.name === n);
+            }
+            function makeTables() {
+                data.nodes.forEach((n) => {
+                    const p = data.positions[n.name];
+                    const el = document.createElement('div');
+                    el.className = 'table module-' + n.module;
+                    el.dataset.name = n.name;
+                    el.dataset.module = n.module;
+                    el.style.left = p.x + 'px';
+                    el.style.top = p.y + 'px';
+                    el.style.borderColor = colors[n.module] || '#456';
+                    el.innerHTML =
+                        '<div class="name">' +
+                        n.name +
+                        '<span class="badge">' +
+                        n.module +
+                        '</span></div><div class="mod">PK: id · UK: ulid (dominio)</div>' +
+                        n.columns
+                            .slice(0, 10)
+                            .map(
+                                (c) =>
+                                    '<div class="col"><span>' +
+                                    c.name +
+                                    '</span><span>' +
+                                    (c.type || '') +
+                                    '</span></div>',
+                            )
+                            .join('');
+                    el.onclick = (e) => {
+                        e.stopPropagation();
+                        select(n.name);
+                    };
+                    canvas.appendChild(el);
+                });
+            }
+            function drawLines() {
+                lines.innerHTML = '';
+                data.rels.forEach((r) => {
+                    const a = r[0],
+                        b = r[1],
+                        label = r[2];
+                    const pa = data.positions[a],
+                        pb = data.positions[b];
+                    if (!pa || !pb) return;
+                    const ax = pa.x + 290,
+                        ay = pa.y + 60,
+                        bx = pb.x,
+                        by = pb.y + 60;
+                    const mx = (ax + bx) / 2;
+                    const active =
+                        !selected || selected === a || selected === b;
+                    const path = document.createElementNS(
+                        'http://www.w3.org/2000/svg',
+                        'path',
+                    );
+                    path.setAttribute(
+                        'd',
+                        'M ' +
+                            ax +
+                            ' ' +
+                            ay +
+                            ' C ' +
+                            mx +
+                            ' ' +
+                            ay +
+                            ', ' +
+                            mx +
+                            ' ' +
+                            by +
+                            ', ' +
+                            bx +
+                            ' ' +
+                            by,
+                    );
+                    path.setAttribute('fill', 'none');
+                    path.setAttribute(
+                        'stroke',
+                        active
+                            ? selected
+                                ? colors[data.positions[selected].module] ||
+                                  '#7cdbb5'
+                                : '#5f86c5'
+                            : '#263754',
+                    );
+                    path.setAttribute(
+                        'stroke-width',
+                        active && selected ? '2.5' : '1.4',
+                    );
+                    lines.appendChild(path);
+                    const t = document.createElementNS(
+                        'http://www.w3.org/2000/svg',
+                        'text',
+                    );
+                    t.setAttribute('x', mx);
+                    t.setAttribute('y', (ay + by) / 2 - 4);
+                    t.setAttribute('fill', active ? '#9fb0d0' : '#334');
+                    t.setAttribute('font-size', '10');
+                    t.textContent = label;
+                    lines.appendChild(t);
+                });
+            }
+            function select(name) {
+                selected = name;
+                document.querySelectorAll('.table').forEach((el) => {
+                    el.style.opacity =
+                        !name ||
+                        el.dataset.name === name ||
+                        related(name).has(el.dataset.name)
+                            ? '1'
+                            : '0.18';
+                    el.style.outline =
+                        el.dataset.name === name
+                            ? '2px solid ' + colors[el.dataset.module]
+                            : 'none';
+                });
+                drawLines();
+                renderDetail(name);
+            }
+            function related(name) {
+                const s = new Set([name]);
+                data.rels.forEach(([a, b]) => {
+                    if (a === name) s.add(b);
+                    if (b === name) s.add(a);
+                });
+                return s;
+            }
+            function renderDetail(name) {
+                const n = nodeByName(name);
+                if (!n) {
+                    detail.innerHTML = 'Sin selección.';
+                    return;
+                }
+                const rels = data.rels
+                    .filter(([a, b]) => a === name || b === name)
+                    .map(([a, b, l]) => a + ' ' + l + ' ' + b);
+                detail.innerHTML =
+                    '<b>' +
+                    n.name +
+                    '</b><div class="muted">' +
+                    n.module +
+                    '</div><div style="margin-top:8px"><b>Campos</b><ul>' +
+                    n.columns
+                        .map(
+                            (c) =>
+                                '<li><code>' +
+                                c.name +
+                                '</code> <span class="muted">' +
+                                (c.type || '') +
+                                '</span></li>',
+                        )
+                        .join('') +
+                    '</ul></div><div><b>Relaciones</b><ul>' +
+                    (rels.map((r) => '<li>' + r + '</li>').join('') ||
+                        '<li>Sin relaciones</li>') +
+                    '</ul></div>';
+            }
+            function applyFilters() {
+                const mod = moduleFilter.value;
+                const q = search.value.toLowerCase().trim();
+                let visible = 0;
+                document.querySelectorAll('.table').forEach((el) => {
+                    const n = nodeByName(el.dataset.name);
+                    const hay =
+                        !q ||
+                        n.name.toLowerCase().includes(q) ||
+                        n.columns.some((c) => c.name.toLowerCase().includes(q));
+                    const show = (mod === 'all' || n.module === mod) && hay;
+                    el.classList.toggle('hidden', !show);
+                    if (show) visible++;
+                });
+                count.textContent = visible + ' tablas visibles';
+                drawLines();
+            }
+            moduleFilter.onchange = applyFilters;
+            search.oninput = applyFilters;
+            document.getElementById('reset').onclick = () => {
+                selected = null;
+                scale = 0.75;
+                pan = { x: 20, y: 20 };
+                moduleFilter.value = 'all';
+                search.value = '';
+                document.querySelectorAll('.table').forEach((el) => {
+                    el.style.opacity = 1;
+                    el.style.outline = 'none';
+                });
+                applyFilters();
+                applyTransform();
+                renderDetail(null);
+            };
+            document.getElementById('zoomIn').onclick = () => {
+                scale = Math.min(2, scale + 0.1);
+                applyTransform();
+            };
+            document.getElementById('zoomOut').onclick = () => {
+                scale = Math.max(0.3, scale - 0.1);
+                applyTransform();
+            };
+            viewport.addEventListener(
+                'wheel',
+                (e) => {
+                    e.preventDefault();
+                    scale = Math.min(
+                        2,
+                        Math.max(0.3, scale + (e.deltaY < 0 ? 0.06 : -0.06)),
+                    );
+                    applyTransform();
+                },
+                { passive: false },
+            );
+            let dragging = false,
+                last = null;
+            viewport.addEventListener('mousedown', (e) => {
+                dragging = true;
+                last = { x: e.clientX, y: e.clientY };
+            });
+            window.addEventListener('mouseup', () => (dragging = false));
+            window.addEventListener('mousemove', (e) => {
+                if (!dragging) return;
+                pan.x += e.clientX - last.x;
+                pan.y += e.clientY - last.y;
+                last = { x: e.clientX, y: e.clientY };
+                applyTransform();
+            });
+            viewport.onclick = () => select(null);
+            makeTables();
+            drawLines();
+            applyFilters();
+            applyTransform();
+        </script>
+    </body>
+</html>

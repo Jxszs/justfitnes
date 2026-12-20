@@ -267,3 +267,10 @@ flowchart TD
 - D04.2: selección de sesión destino cuando hay varias.
 - D04.5a/D04.6: límites exactos de "semana adaptada" en combinaciones complejas.
 - D10: política final de resolución de conflictos (last-write-wins restringido vs merge por campo vs revisión manual).
+
+## Addendum JF-004
+
+- Estados confirmados para implementación física: `planning_status`, `execution_status` (`draft/in_progress/paused/completed/partial/discarded`), `attendance_status` (`pending_confirmation/present/absent/present_no_detail/recovered`), `sync_status`.
+- La transición `ScheduledSession.Planned -> PendingConfirmation` se dispara al volver a la app cuando hay cita pasada sin registro (no por medianoche).
+- `WorkoutSession` incluye `purge_after_at` para papelera de 30 días.
+- Conflicto de sincronización: `Syncing -> Conflict -> ManualReview` cuando el mismo dato fue modificado de forma incompatible.
