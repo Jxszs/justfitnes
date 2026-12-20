@@ -54,9 +54,9 @@ erDiagram
         string set_purpose
         string technique_type
         string measurement_type
-        decimal planned_weight_value
+        decimal planned_weight_milli
         string planned_weight_unit
-        decimal actual_weight_value
+        decimal actual_weight_milli
         string actual_weight_unit
         string actual_load_scope
         bool is_completed
@@ -69,7 +69,7 @@ erDiagram
         bigint exercise_id FK
         smallint order_index
         string change_scope
-        decimal target_weight_value
+        decimal target_weight_milli
         string target_weight_unit
     }
 ```
@@ -203,7 +203,7 @@ erDiagram
     workout_sets {
       bigint id PK
       bigint workout_exercise_id FK
-      decimal actual_weight_value
+      decimal actual_weight_milli
       string weight_unit
       int actual_reps
       bool is_completed

@@ -239,11 +239,14 @@ erDiagram
 - **D10:** `ulid`, `client_operation_id`, `sync_status`, `version` para idempotencia/conflictos. Conflictos compatibles se combinan; mismo campo incompatible requiere resolución manual.
 - **Modelo físico:** ver `docs/13-diseno-base-de-datos.md` y `docs/14-diccionario-datos.md`.
 
-## Ajustes JF-004.1
+## Ajustes JF-004.1 / JF-004.2
 
 - DB-001: papelera/purga/restauración definida para entrenamientos.
-- DB-003: peso separado en valor+unidad (planificado/real), sin FLOAT ni conversión acumulativa.
+- DB-003: peso separado en valor escalado (milli)+unidad (planificado/real), sin FLOAT ni conversión acumulativa.
 - DB-004: propósito de serie separado de técnica/fallo/completado.
 - DB-005: recuperaciones con restricciones anti-doble-conteo.
 - DB-007: `scheduled_session_exercises` para planificación efectiva por cita/scope.
 - DB-011: sync con idempotencia y resolución de conflictos por intención explícita.
+
+- DB-012: cargas en `*_weight_milli` (INTEGER escalado x1000) + unidad original; sin FLOAT/DECIMAL para cargas.
+- DB-013: purga definitiva transaccional elimina detalle y revisiones sensibles; conserva solo auditoría mínima no personal justificada.

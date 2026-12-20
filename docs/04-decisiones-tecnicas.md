@@ -1,4 +1,4 @@
-﻿# 04 - Decisiones técnicas
+# 04 - Decisiones técnicas
 
 ## Decisiones tomadas
 
@@ -33,7 +33,7 @@
 ### JF-004 (diseño de datos, pendiente de aprobación física)
 
 - **Identificadores:** `users.id` se mantiene como `BIGINT` autoincremental (starter kit). Las tablas de dominio JustFit usarán `BIGINT` autoincremental como PK interna y `ulid` (`CHAR(26)`) único como identificador estable para sync/API futura. No se usan UUID/ULID como PK en todas las tablas por defecto.
-- **Precision numerica (DB-003):** cargas/medidas en `DECIMAL(10,3)` (no `FLOAT`). En SQLite se almacena como `NUMERIC` con validacion de escala en app; en MySQL `DECIMAL(10,3)`. Se guardan `value + unit` por separado para planificado y real (`planned_weight_value/unit`, `actual_weight_value/unit`, etc.), sin conversion acumulativa.
+- **Precision numerica (DB-003):** cargas/medidas en `INTEGER escalado x1000` (no `FLOAT`). En SQLite se almacena como `NUMERIC` con validacion de escala en app; en MySQL `INTEGER escalado x1000`. Se guardan `value + unit` por separado para planificado y real (`planned_weight_milli/unit`, `actual_weight_milli/unit`, etc.), sin conversion acumulativa.
 - **Identificadores:** PK interna BIGINT + `ulid` publico/estable para recursos de dominio seleccionados (rutinas, sesiones, workouts, ejercicios) para sync futura.
 - **Borrado (DB-001):** soft-delete para entidades recuperables + papelera 30 dias para `workout_sessions` (`deleted_at`, `purge_after_at`, `deleted_by_user_id`). Restauracion disponible en plazo. Eliminacion definitiva anticipada con confirmacion. Purga fisica solo del workout y su detalle; revisiones se conservan/anonimizan minimamente. Entrenamientos eliminados no cuentan en stats.
 - **Estados:** columnas de estado separadas por dimensión (`planning_status`, `execution_status`, `attendance_status`, `sync_status`) según corresponda.
@@ -83,3 +83,8 @@
 - No cambiar autenticación existente.
 - No ejecutar migraciones destructivas ni resetear BD local.
 - No crear remoto/push GitHub en esta etapa.
+
+- DB-012 (JF-004.2): cargas como enteros escalados x1000 (`*_weight_milli`) para precisión real en SQLite/MySQL; no DECIMAL/FLOAT para cargas. Unidad original conservada.
+- DB-013 (JF-004.2): purga definitiva transaccional; se eliminan revisiones/payloads sensibles; solo auditoría mínima no personal/tombstone justificado.
+- DB-014 (JF-004.2): visor recalcula layout por tamaño real de tarjetas; cero superposiciones iniciales.
+- DB-015 (JF-004.2): conteo real de columnas verificado desde diccionario/visor.

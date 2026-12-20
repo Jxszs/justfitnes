@@ -6,7 +6,7 @@ Aplicación web responsive para planificar y registrar entrenamientos, con segui
 
 ## Estado
 
-- **Etapa actual:** JF-004 (diseño relacional corregido/auditado (JF-004.1); **pendiente de aprobación final antes de migraciones**).
+- **Etapa actual:** JF-004 (diseño relacional con correcciones finales JF-004.2 (DB-012..DB-015); **pendiente de aprobación final antes de migraciones físicas**).
 - **Dominio fitness:** no implementado todavía.
 - **Base:** Laravel starter kit (Vue + Inertia + TypeScript) conservado.
 
@@ -63,6 +63,7 @@ npm run check
 - [`docs/19-validacion-modelo-datos.md`](docs/19-validacion-modelo-datos.md)
 - [`docs/20-estrategia-migraciones.md`](docs/20-estrategia-migraciones.md)
 - [`docs/21-auditoria-modelo-datos.md`](docs/21-auditoria-modelo-datos.md)
+- [`docs/22-cierre-diseno-base-datos.md`](docs/22-cierre-diseno-base-datos.md)
 - [`docs/diagramas/justfit-database.html`](docs/diagramas/justfit-database.html) (visor local documental)
 
 ## Notas

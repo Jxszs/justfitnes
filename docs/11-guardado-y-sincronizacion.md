@@ -1,4 +1,4 @@
-﻿# 11 - Guardado y sincronización (conceptual)
+# 11 - Guardado y sincronización (conceptual)
 
 > Estado: **diseño conceptual**. No implementar en JF-003. No instalar librerías offline/sync.
 
@@ -110,3 +110,5 @@ No usar "last write wins" global sin reglas por tipo de entidad.
 - Eliminacion definitiva: tras 30 dias o accion manual confirmada; purga fisica de workout+detalle; revisiones minimas anonimizadas.
 - Un entrenamiento eliminado no cuenta en stats/calendario/PR; restaurado si.
 - No se implementa IndexedDB/sync en esta etapa; solo se deja el modelo preparado.
+
+- DB-013: tras purga definitiva se eliminan payloads/revisiones sensibles; si se requiere anti-resurrección se usa tombstone mínimo no personal (sin cargas/reps/notas). Dispositivo offline no puede restaurar un workout purgado.

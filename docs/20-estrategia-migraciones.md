@@ -48,9 +48,16 @@
 ## Reglas de seguridad adicionales DB-001/003/005/008
 
 - Para DB-001 (purga) usar transaccion: registrar revision `purge` -> borrar detalle -> borrar workout. Nunca borrar por cascade desde usuario.
-- Para DB-003 no migrar cargas a FLOAT; mantener `*_value` + `*_unit` DECIMAL/NUMERIC.
+- Para DB-003/DB-012/DB-012 no migrar cargas a FLOAT/DECIMAL; usar `*_weight_milli` INTEGER/BIGINT escalado x1000 + `*_weight_unit`. Parseo decimal textual, máx 3 decimales.
 - Para DB-008 validar duplicados activos antes de crear indices unicos parciales/compuestos.
 - Para DB-005 crear unicidades parciales/validacion transaccional para recuperaciones activas.
+
+## DB-013 (purga definitiva)
+
+- La purga de workout es transaccional y ordenada por FKs: resolver attendance_recoveries -> borrar workout_sets -> borrar workout_exercises -> borrar workout_revisions sensibles/payloads -> borrar/anular sync payloads sensibles -> borrar workout_sessions.
+- `workout_revisions.workout_session_id` debe ser nullable con `ON DELETE SET NULL` solo como salvaguarda; la lógica de negocio elimina payload sensible antes.
+- No conservar pesos/reps/notas/antes-después tras purga. Solo tombstone/auditoría mínima no personal si se justifica.
+- Restauración solo antes de purga: limpia `deleted_at/purge_after_at/deleted_by_user_id` y recalcula indicadores.
 
 ## Estrategia de rollback
 

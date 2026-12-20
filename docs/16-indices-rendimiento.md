@@ -78,7 +78,7 @@ Las consultas de "ultima vez", comparativo y PR usan filtros explicitos:
 - Solo `workout_sets.is_completed = 1` y `completed_at IS NOT NULL`.
 - Excluir por defecto `set_purpose='warmup'` en PR/volumen principal; mostrarlo aparte.
 - Excluir `is_extra` solo cuando la vista compare "planificado vs ejecutado"; incluirlo en volumen real total si el producto lo define.
-- Para carga comparable: misma `actual_load_type`, `actual_load_scope` y unidad/valor original comparable (`actual_weight_unit` + `actual_weight_value`); conversion solo de lectura.
+- Para carga comparable: misma `actual_load_type`, `actual_load_scope` y unidad/valor original comparable (`actual_weight_unit` + `actual_weight_milli`); conversion solo de lectura.
 - No comparar series de distinto `measurement_type` (reps vs time vs distance).
 
 Indices recomendados: `workout_exercises(user_id, exercise_id, created_at)`, `workout_sets(workout_exercise_id, is_completed, completed_at)`, `workout_sessions(user_id, deleted_at, started_on_local_date)`.
@@ -91,3 +91,5 @@ Indices recomendados: `workout_exercises(user_id, exercise_id, created_at)`, `wo
 - **No indexar por reflejo:** campos de baja cardinalidad solos (`status`) solo en compuesto.
 - **Papelera:** `workout_sessions` por `deleted_at not null` y `purge_after_at`.
 - **Idempotencia sync:** `sync_operations(user_id, client_operation_id)` UNIQUE.
+
+- **DB-012 cargas:** comparar/ordenar por `*_weight_milli` INTEGER/BIGINT escalado x1000 + `*_weight_unit`; conversión kg/lb solo en lectura.

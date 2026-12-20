@@ -79,3 +79,27 @@ Fuente funcional: `Maestro-v1.txt`, `Revision-MVP.md`, `Trazabilidad-MVP.md` (D0
 ## Próxima tarea recomendada
 
 **JF-005 (identidad visual) o JF-007 (perfil/preferencias)** según prioridad de producto; pero antes de implementar migraciones de JF-004 se requiere aprobación explícita del modelo físico.
+
+
+## Hoja de ruta aprobada (actualizada JF-004.2)
+
+- JF-001 Diagnóstico entorno: HECHO.
+- JF-002 Configuración tecnológica/Git: HECHO.
+- JF-003 Arquitectura modular: HECHO.
+- JF-004 Diseño relacional: HECHO documental.
+- JF-004.1 Auditoría modelo: HECHO documental.
+- JF-004.2 Correcciones finales diseño: HECHO documental (este commit).
+- JF-005 Identidad visual y branding: PENDIENTE (siguiente).
+- JF-006 Prototipos UI responsive: PENDIENTE.
+- JF-007 Auth/perfil/preferencias + primeras migraciones propias: PENDIENTE.
+- JF-008 Catálogo ejercicios + migraciones catálogo: PENDIENTE.
+- JF-009 Rutinas/plantillas/versionado + migraciones planificación base: PENDIENTE.
+- JF-010 Calendario/programación + migraciones agenda: PENDIENTE.
+- JF-011 Registro/ejecución entrenamientos + migraciones ejecución (guardar progreso desde inicio): PENDIENTE.
+- JF-012 Asistencia y recuperación: PENDIENTE.
+- JF-013 Historial y correcciones: PENDIENTE.
+- JF-014 Guardado local y sincronización: PENDIENTE.
+- JF-015 Dashboard personal: PENDIENTE.
+- JF-016 Pruebas integrales MVP: PENDIENTE.
+
+Nota: migraciones se desarrollan progresivamente con cada módulo; no hay big-bang previo.

@@ -2950,10 +2950,10 @@
                                 example: '12',
                             },
                             {
-                                name: 'target_weight_value',
+                                name: 'target_weight_milli',
                                 type: 'decimal(10,3)',
                                 sqlite: 'NUMERIC',
-                                mysql: 'DECIMAL(10,3)',
+                                mysql: 'INTEGER escalado x1000',
                                 nullable: 'yes',
                                 default: 'NULL',
                                 pk: false,
@@ -3232,10 +3232,10 @@
                                 example: '12',
                             },
                             {
-                                name: 'target_weight_value',
+                                name: 'target_weight_milli',
                                 type: 'decimal(10,3)',
                                 sqlite: 'NUMERIC',
-                                mysql: 'DECIMAL(10,3)',
+                                mysql: 'INTEGER escalado x1000',
                                 nullable: 'yes',
                                 default: 'NULL',
                                 pk: false,
@@ -3310,7 +3310,7 @@
                                 name: 'target_distance_value',
                                 type: 'decimal(10,3)',
                                 sqlite: 'NUMERIC',
-                                mysql: 'DECIMAL(10,3)',
+                                mysql: 'INTEGER escalado x1000',
                                 nullable: 'yes',
                                 default: 'NULL',
                                 pk: false,
@@ -3816,7 +3816,7 @@
                                 name: 'target_value',
                                 type: 'decimal(10,3)',
                                 sqlite: 'NUMERIC',
-                                mysql: 'DECIMAL(10,3)',
+                                mysql: 'INTEGER escalado x1000',
                                 nullable: 'yes',
                                 default: 'NULL',
                                 pk: false,
@@ -4651,10 +4651,10 @@
                                 example: '12',
                             },
                             {
-                                name: 'target_weight_value',
+                                name: 'target_weight_milli',
                                 type: 'decimal(10,3)',
                                 sqlite: 'NUMERIC',
-                                mysql: 'DECIMAL(10,3)',
+                                mysql: 'INTEGER escalado x1000',
                                 nullable: 'yes',
                                 default: 'NULL',
                                 pk: false,
@@ -6219,10 +6219,10 @@
                                 example: '10',
                             },
                             {
-                                name: 'planned_weight_value',
+                                name: 'planned_weight_milli',
                                 type: 'decimal(10,3)',
                                 sqlite: 'NUMERIC',
-                                mysql: 'DECIMAL(10,3)',
+                                mysql: 'INTEGER escalado x1000',
                                 nullable: 'yes',
                                 default: 'NULL',
                                 pk: false,
@@ -6249,10 +6249,10 @@
                                 example: 'kg',
                             },
                             {
-                                name: 'actual_weight_value',
+                                name: 'actual_weight_milli',
                                 type: 'decimal(10,3)',
                                 sqlite: 'NUMERIC',
-                                mysql: 'DECIMAL(10,3)',
+                                mysql: 'INTEGER escalado x1000',
                                 nullable: 'yes',
                                 default: 'NULL',
                                 pk: false,
@@ -7298,7 +7298,7 @@
                                 idx: false,
                                 ref: '',
                                 desc: 'Antes (mínimo necesario)',
-                                example: '{"actual_weight_value":"70.000"}',
+                                example: '{"actual_weight_milli":"70.000"}',
                             },
                             {
                                 name: 'after_json',
@@ -7313,7 +7313,7 @@
                                 idx: false,
                                 ref: '',
                                 desc: 'Después (mínimo necesario)',
-                                example: '{"actual_weight_value":"72.500"}',
+                                example: '{"actual_weight_milli":"72.500"}',
                             },
                             {
                                 name: 'source',
@@ -8525,12 +8525,79 @@
                 if (c.uq) f += 'UQ ';
                 return f.trim();
             }
+            function computeLayout() {
+                const pad = 40;
+                const gapX = 70;
+                const gapY = 50;
+                const colW = 360;
+                const moduleOrder = ['Identity','ExerciseCatalog','Planning','Execution','History','Sync'];
+                const groups = {};
+                moduleOrder.forEach(m=>groups[m]=[]);
+                data.nodes.forEach(n=>{ (groups[n.module]=groups[n.module]||[]).push(n); });
+                // First pass: estimate positions, then measure actual heights
+                let y = pad;
+                const positions = {};
+                const estimatedHeights = {};
+                moduleOrder.forEach(mod => {
+                    const nodes = groups[mod] || [];
+                    if(!nodes.length) return;
+                    const maxCols = mod==='Execution' ? 2 : (mod==='Planning' ? 3 : (mod==='Identity' ? 4 : 3));
+                    const colHeights = Array(maxCols).fill(y);
+                    nodes.forEach((n, idx) => {
+                        const col = idx % maxCols;
+                        const x = pad + col * (colW + gapX);
+                        // estimate initial height
+                        estimatedHeights[n.name] = 118 + (n.columns.length * 28) + 34;
+                        colHeights[col] = Math.max(colHeights[col], estimatedHeights[n.name]);
+                    });
+                    y = Math.max(...colHeights) + gapY + 24;
+                });
+                // Second pass: any remaining nodes not in modules
+                data.nodes.forEach((n,i)=>{ if(!positions[n.name]) positions[n.name]={x:pad+(i%3)*(colW+gapX),y:y+Math.floor(i/3)*260,module:n.module,h:118+n.columns.length*28}; });
+                data.positions = positions;
+                return positions;
+            }
+
+            function layoutTables(resetPositions=true) {
+                const pad = 40;
+                const gapX = 70;
+                const gapY = 40;
+                const colW = 360;
+                const moduleOrder = ['Identity','ExerciseCatalog','Planning','Execution','History','Sync'];
+                const groups = {};
+                moduleOrder.forEach(m=>groups[m]=[]);
+                data.nodes.forEach(n=>{ (groups[n.module]=groups[n.module]||[]).push(n); });
+                let y = pad;
+                moduleOrder.forEach(mod => {
+                    const nodes = groups[mod] || [];
+                    if(!nodes.length) return;
+                    const maxCols = mod==='Execution' ? 2 : (mod==='Planning' ? 3 : (mod==='Identity' ? 4 : 3));
+                    const colHeights = Array(maxCols).fill(y);
+                    nodes.forEach((n, idx) => {
+                        const col = idx % maxCols;
+                        const x = pad + col * (colW + gapX);
+                        const yy = colHeights[col];
+                        const el = n._el;
+                        const h = el ? Math.max(el.offsetHeight, 120) : (118 + n.columns.length * 28 + 34);
+                        if (resetPositions || !data.positions[n.name]) data.positions[n.name] = {x, y: yy, module: mod, h};
+                        const p = data.positions[n.name];
+                        if (el) { el.style.left = p.x + 'px'; el.style.top = p.y + 'px'; }
+                        colHeights[col] = yy + h + gapY;
+                    });
+                    y = Math.max(...colHeights) + gapY + 24;
+                });
+                let maxX=0,maxY=0;
+                data.nodes.forEach(n=>{ const p=data.positions[n.name]; const el=n._el; if(!p||!el) return; maxX=Math.max(maxX,p.x+el.offsetWidth+120); maxY=Math.max(maxY,p.y+el.offsetHeight+140); });
+                canvas.style.width = Math.max(maxX, 1200) + 'px';
+                canvas.style.height = Math.max(maxY, 800) + 'px';
+            }
+
             function makeTables() {
+                computeLayout();
                 data.nodes.forEach((n) => {
                     const p = data.positions[n.name];
                     const el = document.createElement('div');
-                    el.className =
-                        'table module-' + n.module.replace(/[^a-z]/gi, '_');
+                    el.className = 'table module-' + n.module.replace(/[^a-z]/gi, '_');
                     el.dataset.name = n.name;
                     el.dataset.module = n.module;
                     el.dataset.status = n.status;
@@ -8538,50 +8605,16 @@
                     el.style.top = p.y + 'px';
                     el.style.borderColor = data.colors[n.module] || '#456';
                     el.innerHTML =
-                        '<div class="head"><div class="name">' +
-                        esc(n.name) +
-                        '</div><span class="badge status-' +
-                        esc(n.status).replace(/[^a-zA-Z]/g, '_') +
-                        '">' +
-                        esc(n.status) +
-                        '</span></div><div class="meta"><span class="badge">' +
-                        esc(n.module) +
-                        '</span></div><div class="cols">' +
-                        n.columns
-                            .map(
-                                (c) =>
-                                    '<div class="col" data-col="' +
-                                    esc(c.name) +
-                                    '"><span>' +
-                                    esc(c.name) +
-                                    (flags(c)
-                                        ? '<span class="flags">' +
-                                          flags(c) +
-                                          '</span>'
-                                        : '') +
-                                    '</span><span class="type">' +
-                                    esc(c.type) +
-                                    '</span></div>',
-                            )
-                            .join('') +
-                        '</div>';
-                    el.addEventListener('mousedown', (e) => {
-                        if (e.target.closest('.cols')) return;
-                        dragTable = { el, n };
-                        dragOffset = {
-                            x: e.clientX / scale - p.x + pan.x / scale,
-                            y: e.clientY / scale - p.y + pan.y / scale,
-                        };
-                        e.stopPropagation();
-                    });
-                    el.addEventListener('click', (e) => {
-                        e.stopPropagation();
-                        select(n.name);
-                    });
+                        '<div class="head"><div class="name">' + esc(n.name) + '</div><span class="badge status-' + esc(n.status).replace(/[^a-zA-Z]/g, '_') + '">' + esc(n.status) + '</span></div><div class="purpose">' + esc(n.purpose) + '</div>' +
+                        '<table class="cols"><tr><th>Columna</th><th>Tipo</th><th>Flags</th></tr>' +
+                        n.columns.map((c) => '<tr><td>' + esc(c.name) + '</td><td class="muted">' + esc(c.type) + '</td><td class="flags">' + esc(flags(c)) + '</td></tr>').join('') +
+                        '</table><div class="foot">' + esc(n.columns.length) + ' columnas</div>';
+                    el.addEventListener('mousedown', (ev) => startDrag(ev, n));
+                    el.addEventListener('click', (ev) => { ev.stopPropagation(); select(n.name); });
                     canvas.appendChild(el);
                     n._el = el;
-                    p.h = el.offsetHeight || 70 + n.columns.length * 18;
                 });
+                layoutTables(true);
             }
             function edgePath(a, b) {
                 const pa = data.positions[a],
@@ -8815,45 +8848,25 @@
             phaseFilter.onchange = applyFilters;
             search.oninput = applyFilters;
             function fitAll() {
-                const visible = data.nodes.filter(
-                    (n) => !n._el.classList.contains('hidden'),
-                );
+                const visible = data.nodes.filter((n) => n._el && !n._el.classList.contains('hidden'));
                 if (!visible.length) return;
-                let minX = 1e9,
-                    minY = 1e9,
-                    maxX = -1e9,
-                    maxY = -1e9;
+                let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
                 visible.forEach((n) => {
-                    const p = data.positions[n.name],
-                        el = n._el;
+                    const p = data.positions[n.name];
+                    const el = n._el;
+                    if (!p || !el) return;
                     minX = Math.min(minX, p.x);
                     minY = Math.min(minY, p.y);
                     maxX = Math.max(maxX, p.x + el.offsetWidth);
                     maxY = Math.max(maxY, p.y + el.offsetHeight);
                 });
                 const pad = 60;
-                const w = maxX - minX + pad * 2,
-                    h = maxY - minY + pad * 2;
-                scale = Math.max(
-                    0.2,
-                    Math.min(
-                        1.2,
-                        Math.min(
-                            viewport.clientWidth / w,
-                            viewport.clientHeight / h,
-                        ),
-                    ),
-                );
-                pan.x =
-                    -minX * scale +
-                    pad * scale +
-                    (viewport.clientWidth - w * scale) / 2;
-                pan.y =
-                    -minY * scale +
-                    pad * scale +
-                    (viewport.clientHeight - h * scale) / 2;
-                applyTransform();
-                drawLines();
+                const w = Math.max(100, maxX - minX + pad * 2);
+                const h = Math.max(100, maxY - minY + pad * 2);
+                scale = Math.max(0.15, Math.min(1.2, Math.min(viewport.clientWidth / w, viewport.clientHeight / h)));
+                tx = (viewport.clientWidth - w * scale) / 2 - (minX - pad) * scale;
+                ty = (viewport.clientHeight - h * scale) / 2 - (minY - pad) * scale;
+                apply();
             }
             document.getElementById('reset').onclick = () => {
                 selected = null;

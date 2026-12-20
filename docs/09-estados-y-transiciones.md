@@ -275,8 +275,11 @@ flowchart TD
 - `WorkoutSession` incluye `purge_after_at` para papelera de 30 días.
 - Conflicto de sincronización: `Syncing -> Conflict -> ManualReview` cuando el mismo dato fue modificado de forma incompatible.
 
-## Ajustes JF-004.1
+## Ajustes JF-004.1 / JF-004.2
 
 - DB-001: purga física definitiva tras papelera/confirmación; `purge` conserva traza mínima en revisiones.
 - DB-005: recuperación activa única por ausencia original y por workout/attendance recuperador.
 - DB-007: cambios de planificación por alcance pueden materializar snapshot efectivo por cita.
+
+- DB-012: valores de carga en milli enteros; no afecta transiciones pero sí validación de datos.
+- DB-013: purga elimina revisiones/payloads sensibles; restauración imposible tras purga; sync usa tombstone no personal.

@@ -1,4 +1,4 @@
-# 21 - Auditoría del modelo de datos (JF-004.1)
+# 21 - Auditoría del modelo de datos (JF-004.1) + addendum JF-004.2
 
 ## Resumen
 
@@ -43,8 +43,8 @@
 
 ### DB-003 — Peso valor + unidad
 
-- Se separó carga en `target_weight_value`/`target_weight_unit` (planificado) y `actual_weight_value`/`actual_weight_unit` (ejecutado) en `template_sets`, `scheduled_session_exercises`, `workout_sets`.
-- Tipo: `DECIMAL(10,3)` / `NUMERIC` (según motor), nunca `FLOAT`.
+- Se separó carga en `target_weight_milli`/`target_weight_unit` (planificado) y `actual_weight_milli`/`actual_weight_unit` (ejecutado) en `template_sets`, `scheduled_session_exercises`, `workout_sets`.
+- Tipo: `INTEGER escalado x1000` / `NUMERIC` (según motor), nunca `FLOAT`.
 - No hay conversión acumulativa. Unidad original se conserva; conversión solo para visualización/comparación.
 - Regla de precisión: almacenar/leer como decimal exacto; 155 lb no se transforma a kg almacenado; 70.500 kg conserva escala.
 
@@ -85,7 +85,7 @@
 ### DB-009 — Historial comparable
 
 - Criterio explícito: mismo `user_id`, mismo `exercise_id`/variante elegida, `workout_sessions.deleted_at IS NULL`, sets completados según métrica, separar/excluir inválidos.
-- Carga comparable por valor+unidad original o conversión solo en lectura.
+- Carga comparable por valor escalado (milli)+unidad original o conversión solo en lectura.
 
 ### DB-010 — Ownership multiusuario
 
@@ -101,7 +101,7 @@
 ## Tablas agregadas/ajustadas (impacto)
 
 - **Agregadas:** `scheduled_session_exercises` (DB-007). (Las demás ya existían en el diseño base.)
-- **Ajustadas:** `workout_sessions` (purge/restore), `workout_sets` (valor+unidad y dimensiones), `template_sets` (valor+unidad), `attendance_recoveries` (status + recovery attendance + unicidad activa), `sync_operations` (idempotencia), índices/constraints en varias tablas.
+- **Ajustadas:** `workout_sessions` (purge/restore), `workout_sets` (valor escalado (milli)+unidad y dimensiones), `template_sets` (valor escalado (milli)+unidad), `attendance_recoveries` (status + recovery attendance + unicidad activa), `sync_operations` (idempotencia), índices/constraints en varias tablas.
 
 ## Validación
 
@@ -140,3 +140,12 @@
 - `docs/21-auditoria-modelo-datos.md`
 - `docs/diagramas/justfit-database.html`
 - `README.md`
+
+
+## Addendum JF-004.2 (2026-12-20)
+
+- DB-012 CERRADO: cargas pasan a `*_weight_milli` INTEGER/BIGINT escalado x1000 + `*_weight_unit`. Se elimina DECIMAL/NUMERIC como representación principal de cargas. Prueba SQLite aislada ejecutada (typeof integer, round-trip, coma/punto, NULL/0, precisión>3 decimales).
+- DB-013 CERRADO: purga transaccional definida; `workout_revisions.workout_session_id` pasa a nullable + ON DELETE SET NULL como salvaguarda, pero la purga elimina revisiones/payloads sensibles antes de borrar el workout. Sin datos personales post-purga.
+- DB-014 CERRADO: visor HTML usa layout determinista por tamaño real de tarjeta; validación real con Edge headless/Playwright en 1920/1366/1024/390 con 0 overlaps iniciales y tras reset.
+- DB-015 CERRADO: conteo real verificado 33 tablas / 469 columnas (diccionario=visor). El "570" anterior era conteo de filas Markdown no-columna.
+- Ver `docs/22-cierre-diseno-base-datos.md` para cierre consolidado.

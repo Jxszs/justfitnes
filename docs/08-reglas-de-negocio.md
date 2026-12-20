@@ -96,8 +96,11 @@ Las reglas se expresan de forma verificable y se relacionan con D01-D13. Cuando 
 - **RN-23 (D10):** conflictos compatibles se combinan automáticamente; conflicto incompatible sobre mismo dato requiere resolución manual.
 - **RN-24 (D09):** almacenar valor original + unidad; no usar FLOAT para cargas.
 
-## Ajustes JF-004.1
+## Ajustes JF-004.1 / JF-004.2
 
 - RN-24 **Unicidad con soft-delete (DB-008):** constraints de unicidad activa deben ignorar filas soft-deleted (índice parcial SQLite / estrategia equivalente MySQL).
 - RN-25 **Historial comparable (DB-009):** comparar progreso solo con mismo ejercicio, sesiones no eliminadas, series válidas/completadas según métrica, y conversión de unidad solo en lectura.
 - RN-26 **Sync idempotente (DB-011):** operaciones offline llevan `client_operation_id`; delete/restore compiten por intención explícita más reciente y auditoría.
+
+- RN-27 **Precisión carga (DB-012):** almacenar `*_weight_milli` entero escalado x1000 + unidad; entrada admite coma/punto y máximo 3 decimales; NULL distinto de 0; negativos inválidos para carga.
+- RN-28 **Purga definitiva (DB-013):** purga transaccional borra sets/ejercicios/revisiones sensibles/payloads personales; no conserva before/after de entrenamiento; solo tombstone mínimo no personal si aplica.
