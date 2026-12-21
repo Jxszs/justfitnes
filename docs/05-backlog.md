@@ -31,7 +31,7 @@ Fuente funcional: `Maestro-v1.txt`, `Revision-MVP.md`, `Trazabilidad-MVP.md` (D0
 | JF-016   | P0        | COMPLETADO                              | Pruebas integrales                                           | JF-014, JF-015 | A14                                                                                                             |
 | JF-017   | P1        | COMPLETADO                              | Refinamiento visual                                          | JF-016         | Revisar flujos responsive                                                                                       |
 | JF-018   | P0        | COMPLETADO                              | Auditoría funcional del MVP                                  | JF-017         | [Informe y pruebas](23-auditoria-funcional-mvp.md)                                                              |
-| JF-019   | P0        | PROPUESTO                               | Corregir discrepancias del MVP                               | JF-018         | Priorizar la fecha de asistencia mensual y acordar criterios pendientes                                         |
+| JF-019   | P0        | COMPLETADO                              | Corregir discrepancias del MVP                               | JF-018         | [Correcciones y criterios](23-auditoria-funcional-mvp.md#cierre-de-jf-019)                                      |
 
 ## Mapeo con trazabilidad previa (Maestro/Revisión)
 

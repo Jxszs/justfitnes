@@ -42,7 +42,7 @@ class HandleInertiaRequests extends Middleware
                 'user' => $request->user(),
             ],
             'calendarSettings' => function () use ($request) {
-                if (! $request->routeIs('dashboard', 'calendar') || ! $request->user()) {
+                if (! $request->routeIs('dashboard', 'calendar', 'progress') || ! $request->user()) {
                     return null;
                 }
 

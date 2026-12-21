@@ -1,6 +1,8 @@
 # JF-018 · Auditoría funcional del MVP
 
-**Resultado** — Auditoría completada sobre `38effb5`. Quedan seis observaciones abiertas. La primera prioridad es que las vistas coincidan al consultar una asistencia corregida. Esta etapa añade pruebas y documenta resultados sin cambiar el comportamiento de la aplicación.
+**Resultado inicial de JF-018** — Auditoría completada sobre `38effb5`. Quedan seis observaciones abiertas. La primera prioridad es que las vistas coincidan al consultar una asistencia corregida. Esta etapa añade pruebas y documenta resultados sin cambiar el comportamiento de la aplicación.
+
+Las seis observaciones se abordaron en el [cierre de JF-019](#cierre-de-jf-019). Se conserva el diagnóstico original como referencia.
 
 ## Método y alcance
 
@@ -54,3 +56,14 @@ Desactivar «Mostrar segundos en las duraciones», guardar y recargar. Chrome co
 - **A08**. Confirmar 0 kg × 8, dejar otra serie pendiente y cerrar. Un envío tardío de 90 kg recibe 409. Se conservan dos operaciones, una serie confirmada, volumen cero y una serie sin carga registrada.
 
 Para repetir las comprobaciones automáticas con las dependencias instaladas, ejecutar `npm run build`, `php artisan test tests/Feature/TrainingJourneyTest.php` y `composer ci:check`. Los escenarios exploratorios abiertos tienen pasos manuales arriba. La revisión en Chrome no cubre Safari, Firefox ni dispositivos físicos.
+
+## Cierre de JF-019
+
+- **A01**. El marcador mensual usa la fecha registrada, incluso al cambiar de mes. El plan y su fecha objetivo se conservan en la agenda semanal.
+- **A02**. Inicio y Calendario respetan los límites de una semana ya planificada. Calendario advierte cuando difieren de la preferencia actual, que se aplica cuando no hay plan.
+- **A03**. El registro de series admite coma o punto decimal con un máximo de tres decimales. Se rechazan los separadores mezclados.
+- **A04**. Para mostrar la carga previa se recorren las versiones de origen de la misma rutina mientras coincidan el nombre y la posición de la sesión. También deben coincidir posición del ejercicio, ejercicio, variante, modo de registro, número y propósito de la serie. Renombrar o mover una sesión interrumpe la comparación. No se infiere identidad entre rutinas distintas.
+- **A06**. Progreso recibe la zona horaria de la cuenta. Chrome comprueba el cambio de año en UTC mientras en Santiago sigue siendo diciembre.
+- **A09**. El cronómetro muestra horas y minutos o añade segundos según la preferencia. Los datos de duración conservan su precisión.
+
+Las regresiones se comprueban en [TrainingJourneyTest](../tests/Feature/TrainingJourneyTest.php) y el [recorrido de Chrome](../tests/Browser/training.test.mjs). No se requieren migraciones.

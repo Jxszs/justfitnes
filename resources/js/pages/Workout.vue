@@ -88,6 +88,7 @@ type WorkoutData = {
     }[];
     unit: string;
     distanceUnit: string;
+    showSeconds: boolean;
 };
 const props = defineProps<WorkoutData>();
 const labels: Record<string, string> = {
@@ -119,6 +120,7 @@ const duration = computed(() => {
             ? Math.max(0, Math.floor((clock.value - since) / 1000))
             : 0);
     return [Math.floor(total / 3600), Math.floor(total / 60) % 60, total % 60]
+        .slice(0, props.showSeconds ? 3 : 2)
         .map((n) => String(n).padStart(2, '0'))
         .join(':');
 });
@@ -316,6 +318,11 @@ function end(action: string) {
                     >Registro pasado · Sin duración medida</strong
                 ><strong
                     v-else
+                    :aria-label="
+                        showSeconds
+                            ? 'Duración en horas, minutos y segundos'
+                            : 'Duración en horas y minutos'
+                    "
                     class="text-xl text-[var(--signal)] tabular-nums sm:text-2xl"
                     >{{ duration }}</strong
                 ><span class="text-sm font-medium"

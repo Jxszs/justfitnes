@@ -336,6 +336,17 @@ const preview = computed(() => {
                     →
                 </button>
             </div>
+            <p
+                v-if="
+                    week &&
+                    (new Date(start + 'T12:00:00Z').getUTCDay() || 7) !==
+                        (settings?.firstDay ?? 1)
+                "
+                class="text-sm"
+            >
+                Este plan mantiene su semana original. Tu preferencia se aplica
+                a las semanas sin plan.
+            </p>
             <div v-if="!editing" class="flex flex-wrap items-center gap-2">
                 <button class="pill" @click="go()">Hoy</button>
                 <input

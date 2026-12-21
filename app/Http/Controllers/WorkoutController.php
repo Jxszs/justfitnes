@@ -22,6 +22,31 @@ class WorkoutController extends Controller
         return to_route('workouts.show', $id);
     }
 
+    /** @return list<int> */
+    private function comparableTemplates(int $id): array
+    {
+        // Follow only the published source chain, stopping at a rename, move or missing session.
+        $versions = DB::table('session_templates as current_template')
+            ->join('routine_versions as current_version', 'current_version.id', '=', 'current_template.routine_version_id')
+            ->join('routine_versions as v', 'v.routine_id', '=', 'current_version.routine_id')
+            ->join('session_templates as t', 't.routine_version_id', '=', 'v.id')
+            ->where('current_template.id', $id)->whereColumn('t.order_index', 'current_template.order_index')
+            ->whereColumn('v.version_number', '<=', 'current_version.version_number')
+            ->get(['t.id', 't.name', 'v.id as version', 'v.source_version_id'])->keyBy('version');
+        $template = $versions->firstWhere('id', $id);
+        $ids = [$id];
+        while ($template && $template->source_version_id !== null) {
+            $parent = $versions->get($template->source_version_id);
+            if (! $parent || $parent->name !== $template->name || in_array($parent->id, $ids, true)) {
+                break;
+            }
+            $ids[] = (int) $parent->id;
+            $template = $parent;
+        }
+
+        return $ids;
+    }
+
     public function show(Request $request, int $workout): Response
     {
         $user = $request->user();
@@ -30,11 +55,13 @@ class WorkoutController extends Controller
         abort_if(! $log, 404);
         $rows = DB::table('workout_exercises')->where('workout_session_id', $workout)->whereNull('deleted_at')->orderBy('order_index')->get();
         $sets = DB::table('workout_sets')->whereIn('workout_exercise_id', $rows->pluck('id'))->whereNull('deleted_at')->orderBy('set_number')->get()->groupBy('workout_exercise_id');
-        // A planned session only compares with the same template, variant and exercise position.
+        // A planned session only compares with the same template lineage, variant and exercise position.
         $history = DB::table('workout_sets as s')
             ->join('workout_exercises as e', 'e.id', '=', 's.workout_exercise_id')
             ->join('workout_sessions as w', 'w.id', '=', 'e.workout_session_id')
-            ->where('w.user_id', $user->id)->where('w.session_template_id', $log->session_template_id)
+            ->where('w.user_id', $user->id)->when($log->session_template_id,
+                fn ($query, $id) => $query->whereIn('w.session_template_id', $this->comparableTemplates($id)),
+                fn ($query) => $query->whereNull('w.session_template_id'))
             ->whereIn('w.status', ['completed', 'partial'])->where('w.finished_at', '<=', $log->started_at)->where('w.started_on_local_date', '<=', $log->started_on_local_date)
             ->where('w.id', '<', $workout)->whereIn('e.exercise_id', $rows->pluck('exercise_id'))
             ->whereNull('s.deleted_at')->whereNull('e.deleted_at')->whereNull('w.deleted_at')->where('s.is_completed', true)
@@ -59,7 +86,7 @@ class WorkoutController extends Controller
         }
 
         return Inertia::render('Workout', [
-            'log' => $log, 'rows' => $rows, 'catalog' => $catalog,
+            'showSeconds' => $user->preferences->show_seconds ?? true, 'log' => $log, 'rows' => $rows, 'catalog' => $catalog,
             'unit' => $user->preferences->preferred_weight_unit ?? 'kg', 'distanceUnit' => $user->preferences->preferred_distance_unit ?? 'km',
         ]);
     }
@@ -68,6 +95,9 @@ class WorkoutController extends Controller
     {
         $user = $request->user();
         abort_if(! $user, 403);
+        if (is_string($request->input('weight'))) {
+            $request->merge(['weight' => str_replace(',', '.', $request->input('weight'))]);
+        }
         $data = $request->validate([
             'action' => 'required|in:set,more,add,replace,notes,pause,resume,completed,partial,discarded',
             'ended_at' => 'sometimes|integer|min:1', 'device' => 'sometimes|uuid', 'owner_user_id' => 'missing', 'user_id' => 'missing', 'version' => 'required|integer|min:1', 'operation' => 'required|uuid',

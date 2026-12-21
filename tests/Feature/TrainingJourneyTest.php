@@ -163,3 +163,55 @@ it('A08 discards no confirmed data on a rejected late offline save', function ()
     $this->assertDatabaseHas('workout_sets', ['actual_weight_milli' => null, 'is_completed' => false]);
     $this->assertDatabaseCount('workout_operations', 2);
 });
+
+it('A01 displays corrected attendance on the same date in both calendar views', function () {
+    $this->post('/workouts', $this->start)->assertSessionHasNoErrors();
+    $id = DB::table('workout_sessions')->sole()->id;
+    $this->patchJson('/workouts/'.$id, journeyOperation('completed', 1))->assertOk();
+    $this->travel(1)->days();
+    $this->post('/history/'.$id, journeyOperation('info', 2) + ['name' => 'Push', 'date' => '2027-01-05', 'status' => 'completed'])->assertRedirect()->assertSessionHasNoErrors();
+    $this->get('/dashboard')->assertInertia(fn (Assert $p) => $p->where('summary.dates', ['2027-01-05'])->where('summary.plan.onDate', 0));
+    $this->get('/calendar')->assertInertia(fn (Assert $p) => $p->where('activity.2027-01-05.sessions', 1)->missing('activity.2027-01-04')->where('markers.0.attendance_status', 'present_no_detail')->where('markers.0.scheduled_date', '2027-01-05'));
+
+    $this->travelTo('2027-02-01 12:00:00');
+    $this->post('/history/'.$id, journeyOperation('info', 3) + ['name' => 'Push', 'date' => '2027-02-01', 'status' => 'completed'])->assertSessionHasNoErrors();
+    $this->get('/calendar?date=2027-01-04')->assertInertia(fn (Assert $p) => $p->has('markers', 1)->where('markers.0.scheduled_date', '2027-01-11')->where('slots.0.scheduled_date', '2027-01-04'));
+    $this->get('/calendar?date=2027-02-01')->assertInertia(fn (Assert $p) => $p->has('markers', 1)->where('markers.0.scheduled_date', '2027-02-01')->where('activity.2027-02-01.sessions', 1));
+});
+
+it('A02 aligns an existing plan after changing the first weekday', function () {
+    $this->travel(6)->days();
+    $this->put(route('sports.update'), [
+        'birth_year' => 1998, 'sex' => null, 'height_cm' => 175, 'bio' => null, 'display_name' => 'Alex', 'timezone' => 'America/Santiago', 'week_starts_on' => 7,
+        'preferred_weight_unit' => 'kg', 'preferred_body_weight_unit' => 'kg', 'preferred_distance_unit' => 'km', 'show_seconds' => true,
+    ])->assertRedirect()->assertSessionHasNoErrors();
+    $this->actingAs($this->owner->fresh())->get('/dashboard')->assertInertia(fn (Assert $p) => $p->where('summary.start', '2027-01-04'));
+    $this->get('/calendar')->assertInertia(fn (Assert $p) => $p->where('start', '2027-01-04'));
+});
+
+it('A03 accepts a decimal comma in the workout request', function () {
+    $this->post('/workouts', $this->start)->assertSessionHasNoErrors();
+    $id = DB::table('workout_sessions')->sole()->id;
+    $this->patchJson('/workouts/'.$id, journeyOperation('set', 1) + ['set' => DB::table('workout_sets')->min('id'), 'weight' => '52,125', 'unit' => 'kg', 'distance_unit' => 'km', 'done' => true, 'reps' => 8])->assertOk();
+    $this->patchJson('/workouts/'.$id, journeyOperation('set', 2) + ['set' => DB::table('workout_sets')->min('id'), 'weight' => '5.2,125', 'unit' => 'kg', 'distance_unit' => 'km', 'done' => true, 'reps' => 8])->assertUnprocessable()->assertJsonValidationErrors('weight');
+    $this->assertDatabaseHas('workout_sets', ['actual_weight_milli' => 52125]);
+});
+
+it('A04 compares only the same session in the source version', function (string $name, ?int $expected) {
+    $this->post('/workouts', $this->start)->assertSessionHasNoErrors();
+    $id = DB::table('workout_sessions')->sole()->id;
+    $this->patchJson('/workouts/'.$id, journeyOperation('set', 1) + ['set' => DB::table('workout_sets')->min('id'), 'weight' => 52, 'unit' => 'kg', 'distance_unit' => 'km', 'done' => true, 'reps' => 8])->assertOk();
+    $this->patchJson('/workouts/'.$id, journeyOperation('completed', 2))->assertOk();
+    $routine = DB::table('routines')->sole();
+    $row = ['exercise' => DB::table('exercises')->value('id'), 'sets' => 2, 'min' => 8, 'weight' => 60, 'unit' => 'kg', 'distance_unit' => 'km'];
+    $this->put('/routines/'.$routine->id, ['name' => 'Fuerza', 'split' => 'PPL', 'base' => 1, 'sessions' => [['name' => $name, 'rows' => [$row]]]])->assertSessionHasNoErrors();
+    $this->post('/calendar/weeks', ['start' => '2027-01-18', 'zone' => 'UTC', 'count' => 1, 'weeks' => 1, 'scope' => 'new', 'revision' => 0, 'day' => 0, 'routine' => $routine->id, 'mode' => 'weekly_fixed', 'distribution' => 'custom', 'days' => [[['template' => DB::table('session_templates')->max('id')]], [], [], [], [], [], []]])->assertSessionHasNoErrors();
+    $this->travel(14)->days();
+    $this->post('/workouts', ['slot' => DB::table('scheduled_sessions')->max('id'), 'zone' => 'UTC', 'operation' => (string) Str::uuid()])->assertSessionHasNoErrors();
+    $this->get('/workouts/'.DB::table('workout_sessions')->max('id'))->assertInertia(fn (Assert $p) => $p->where('rows.0.sets.0.planned_weight_milli', 60000)->where('rows.0.sets.0.previous', fn ($previous) => data_get($previous, 'actual_weight_milli') === $expected));
+})->with([['Push A', 52000], ['Push B', null]]);
+
+it('A06 passes the account timezone to monthly progress', function () {
+    $this->get('/dashboard')->assertInertia(fn (Assert $p) => $p->where('calendarSettings.timezone', 'America/Santiago'));
+    $this->get('/progress')->assertInertia(fn (Assert $p) => $p->where('calendarSettings.timezone', 'America/Santiago'));
+});

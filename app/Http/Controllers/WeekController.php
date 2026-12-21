@@ -25,6 +25,14 @@ class WeekController extends Controller
         $start = $today->subDays(8)->toDateString();
         $end = $today->addDays(8)->toDateString();
 
+        $ranges = DB::table('weekly_plans')->where('user_id', $user->id)->whereNull('deleted_at')
+            ->where('week_start_date', '<=', $end)->where('week_end_date', '>=', $start)->get(['week_start_date', 'week_end_date', 'week_kind']);
+        $date = $today->toDateString();
+        $current = $ranges->first(fn ($range) => $range->week_start_date <= $date && $range->week_end_date >= $date);
+        if ($current) {
+            $first = CarbonImmutable::parse($current->week_start_date, 'UTC');
+        }
+
         return Inertia::render('Dashboard', [
             'summary' => $summary->week($user->id, [$first->toDateString(), $first->addDays(6)->toDateString()]),
             'unconfirmed' => DB::table('scheduled_sessions')->where('user_id', $user->id)->whereNull('deleted_at')->whereIn('planning_status', ['planned', 'rescheduled'])->where('scheduled_date', '<', $today->addDay()->toDateString())->orderByDesc('scheduled_date')->get(['id', 'scheduled_date']),
@@ -33,8 +41,7 @@ class WeekController extends Controller
             'agenda' => DB::table('scheduled_sessions as s')->leftJoin('session_templates as t', 's.session_template_id', '=', 't.id')
                 ->where('s.user_id', $user->id)->whereNull('s.deleted_at')->whereBetween('s.scheduled_date', [$start, $end])
                 ->orderBy('s.scheduled_date')->orderBy('s.order_index')->get(['s.id', 's.planning_status', 's.scheduled_date', 's.scheduled_time', DB::raw("coalesce(t.name, 'Entrenamiento libre') as name")]),
-            'ranges' => DB::table('weekly_plans')->where('user_id', $user->id)->whereNull('deleted_at')
-                ->where('week_start_date', '<=', $end)->where('week_end_date', '>=', $start)->get(['week_start_date', 'week_end_date', 'week_kind']),
+            'ranges' => $ranges,
         ]);
     }
 
@@ -75,8 +82,11 @@ class WeekController extends Controller
         }
         $month = [$date->startOfMonth()->toDateString(), $date->endOfMonth()->toDateString()];
         $markers = DB::table('scheduled_sessions as s')->join('weekly_plans as w', 'w.id', '=', 's.weekly_plan_id')
-            ->leftJoin('attendance_records as a', 'a.scheduled_session_id', '=', 's.id')->where('s.user_id', $user->id)->whereNull('s.deleted_at')->whereBetween('s.scheduled_date', $month)
-            ->get(['s.scheduled_date', 's.session_kind', 'w.week_kind', 's.planning_status', 'a.attendance_status']);
+            ->leftJoin('attendance_records as a', function ($join) {
+                $join->on('a.scheduled_session_id', '=', 's.id')->whereNull('a.deleted_at');
+            })->where('s.user_id', $user->id)->whereNull('s.deleted_at')->whereNull('w.deleted_at')
+            ->whereBetween(DB::raw('COALESCE(a.recorded_for_date, s.scheduled_date)'), $month)
+            ->get([DB::raw('COALESCE(a.recorded_for_date, s.scheduled_date) as scheduled_date'), 's.session_kind', 'w.week_kind', 's.planning_status', 'a.attendance_status']);
 
         $records = DB::table('attendance_records as a')
             ->leftJoin('attendance_recoveries as r', function ($join) {

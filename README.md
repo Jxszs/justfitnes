@@ -6,7 +6,7 @@ Aplicación web responsive para planificar y registrar entrenamientos, con segui
 
 ## Estado
 
-- **Última etapa completada:** JF-018 · Auditoría funcional del MVP.
+- **Última etapa completada:** JF-019 · Correcciones de la auditoría del MVP.
 - **Base:** Laravel starter kit (Vue + Inertia + TypeScript) conservado.
 
 ## Stack (base validada)
@@ -164,4 +164,8 @@ El recorrido de Chrome comprueba Inicio, Progreso, Rutinas, Ejercicios, Historia
 
 ## JF-018 · Auditoría funcional del MVP
 
-El [informe de auditoría](docs/23-auditoria-funcional-mvp.md) recoge seis observaciones abiertas y tres pruebas nuevas de recuperación, adelanto y guardado tardío. La prioridad propuesta para JF-019 es corregir la asistencia mensual tras editar la fecha en Historial.
+El [informe de auditoría](docs/23-auditoria-funcional-mvp.md) recoge seis observaciones abiertas y tres pruebas nuevas de recuperación, adelanto y guardado tardío. JF-019 aborda las seis observaciones.
+
+## JF-019 · Correcciones de la auditoría del MVP
+
+La vista mensual usa la fecha real de asistencia. Inicio respeta las semanas guardadas. Progreso usa la zona de la cuenta y el cronómetro respeta la opción de mostrar segundos. El registro admite pesos con coma o punto decimal. Las referencias de carga se conservan entre versiones comparables según los [criterios de JF-019](docs/23-auditoria-funcional-mvp.md#cierre-de-jf-019).

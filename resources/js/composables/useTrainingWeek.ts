@@ -1,7 +1,9 @@
 import { usePage } from '@inertiajs/vue3';
 import { computed, onMounted, onUnmounted, ref } from 'vue';
 
-export function useTrainingWeek() {
+export function useTrainingWeek(
+    ranges?: () => { week_start_date: string; week_end_date: string }[],
+) {
     const page = usePage();
     const now = ref(new Date());
     let timer: ReturnType<typeof setInterval>;
@@ -28,7 +30,15 @@ export function useTrainingWeek() {
         const today = new Date(
             Date.UTC(part('year'), part('month') - 1, part('day')),
         );
-        const offset = (today.getUTCDay() + 7 - (settings?.firstDay ?? 1)) % 7;
+        const iso = today.toISOString().slice(0, 10);
+        const plan = ranges?.().find(
+            (r) => r.week_start_date <= iso && iso <= r.week_end_date,
+        );
+        const offset = plan
+            ? (today.getTime() -
+                  Date.parse(plan.week_start_date + 'T00:00:00Z')) /
+              86400000
+            : (today.getUTCDay() + 7 - (settings?.firstDay ?? 1)) % 7;
         const fmt = new Intl.DateTimeFormat('es-CL', {
             dateStyle: 'full',
             timeZone: 'UTC',

@@ -128,6 +128,18 @@ await test(
             .click();
         await button(page, 'Guardar ejercicio').click();
         await page.locator('dialog[open]').waitFor({ state: 'hidden' });
+        await page.goto('/settings/sports');
+        await page
+            .getByRole('checkbox', { name: /Mostrar segundos/ })
+            .uncheck();
+        await Promise.all([
+            page.waitForResponse(
+                (r) =>
+                    r.request().method() === 'PUT' &&
+                    r.url().includes('/settings/sports'),
+            ),
+            button(page, 'Guardar cambios').click(),
+        ]);
         await page.goto('/dashboard');
         await button(page, 'Entrenamiento libre').click();
         await button(page, '+ Añadir ejercicio').click();
@@ -135,6 +147,12 @@ await test(
         await button(page, 'Aplicar').click();
         const weight = page.getByLabel('Peso (kg)', { exact: true });
         await weight.waitFor();
+        assert.match(
+            await page
+                .getByLabel('Duración en horas y minutos', { exact: true })
+                .innerText(),
+            /^\d{2,}:\d{2}$/,
+        );
         const path = new URL(page.url()).pathname;
         const second = await browser.newContext({
             baseURL,
@@ -290,6 +308,28 @@ await test(
                 }
             }
         }
+        // Santiago is still in December when a UTC device reaches New Year.
+        await restored.goto('/settings/sports');
+        await restored.locator('#timezone').selectOption('America/Santiago');
+        await button(restored, 'Guardar cambios').click();
+        await restored.getByText('Guardado', { exact: true }).waitFor();
+        const utc = await browser.newContext({
+            baseURL,
+            timezoneId: 'UTC',
+            storageState: {
+                cookies: await restored.context().cookies(),
+                origins: [],
+            },
+        });
+        const boundary = await open(utc);
+        await boundary.clock.setFixedTime(new Date('2027-01-01T01:30:00Z'));
+        await boundary.goto('/progress');
+        await boundary
+            .getByRole('button', { name: 'Seis meses anteriores' })
+            .locator('..')
+            .getByText('2026', { exact: true })
+            .waitFor();
+        await utc.close();
         assert.deepEqual(errors, []);
     },
 );

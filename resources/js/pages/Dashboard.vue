@@ -101,7 +101,7 @@ onMounted(() => {
     window.addEventListener('storage', scan);
 });
 onUnmounted(() => window.removeEventListener('storage', scan));
-const week = useTrainingWeek();
+const week = useTrainingWeek(() => props.ranges);
 const days = computed(() =>
     week.value.days.map((d) => {
         const range = props.ranges.find(
