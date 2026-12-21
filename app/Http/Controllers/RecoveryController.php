@@ -22,7 +22,7 @@ class RecoveryController extends Controller
         $day = $data['date'] ?? $today;
         Inertia::encryptHistory($request->isSecure());
         $response = Inertia::render('Recovery', [
-            'day' => $day, 'today' => $today, 'zone' => $zone, 'hasAccountZone' => $user->preferences !== null,
+            'day' => $day, 'today' => $today, 'zone' => $zone, 'hasAccountZone' => $user->preferences !== null, 'sleepGoal' => $diary->goal($user->id, $today),
         ] + $diary->view($user->id, CarbonImmutable::parse($day, 'UTC'), $today))->toResponse($request);
         $response->headers->set('Cache-Control', 'private, no-store');
 
@@ -81,6 +81,23 @@ class RecoveryController extends Controller
         });
 
         return to_route('recovery.index', ['date' => $data['day'], 'zone' => $zone]);
+    }
+
+    public function goal(Request $request): RedirectResponse
+    {
+        $user = $this->account($request);
+        [$today] = $this->localDay($request, $user);
+        if (is_string($request->input('hours'))) {
+            $request->merge(['hours' => str_replace(',', '.', $request->input('hours'))]);
+        }
+        $data = $request->validate(['hours' => 'present|nullable|numeric|decimal:0,2|between:0.01,24']);
+        DB::table('recovery_goals')->upsert([[
+            'user_id' => $user->id, 'effective_on' => $today,
+            'sleep_hundredths' => $data['hours'] === null ? null : (int) round((float) $data['hours'] * 100),
+            'created_at' => now(), 'updated_at' => now(),
+        ]], ['user_id', 'effective_on'], ['sleep_hundredths', 'updated_at']);
+
+        return back();
     }
 
     public function destroy(Request $request, int $entry): RedirectResponse

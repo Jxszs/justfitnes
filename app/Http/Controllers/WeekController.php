@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Actions\RescheduleSession;
 use App\Actions\ScheduleWeek;
+use App\Queries\NutritionDiary;
+use App\Queries\RecoveryDiary;
 use App\Queries\TrainingSummary;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
@@ -15,7 +17,7 @@ use Inertia\Response;
 
 class WeekController extends Controller
 {
-    public function dashboard(Request $request, TrainingSummary $summary): Response
+    public function dashboard(Request $request, TrainingSummary $summary, NutritionDiary $nutrition, RecoveryDiary $recovery): Response
     {
         $user = $request->user();
         abort_if(! $user, 403);
@@ -34,6 +36,8 @@ class WeekController extends Controller
         }
 
         return Inertia::render('Dashboard', [
+            'sleepToday' => $recovery->dashboard($user->id, $date),
+            'nutritionToday' => $nutrition->dashboard($user->id, $date),
             'summary' => $summary->week($user->id, [$first->toDateString(), $first->addDays(6)->toDateString()]),
             'unconfirmed' => DB::table('scheduled_sessions')->where('user_id', $user->id)->whereNull('deleted_at')->whereIn('planning_status', ['planned', 'rescheduled'])->where('scheduled_date', '<', $today->addDay()->toDateString())->orderByDesc('scheduled_date')->get(['id', 'scheduled_date']),
             'openLogs' => DB::table('workout_sessions')->where('user_id', $user->id)->whereNull('deleted_at')->whereIn('status', ['in_progress', 'paused'])->orderByDesc('id')->get(['id', 'name', 'status', 'started_on_local_date']),

@@ -6,7 +6,8 @@ Aplicación web responsive para planificar y registrar entrenamientos, con segui
 
 ## Estado
 
-- **Última etapa completada:** JF-028 · [MVP de recuperación personal](docs/28-recuperacion-personal.md).
+- **Última etapa completada:** JF-029 · Tarjetas de metas y rutina en Inicio.
+- **JF-028 completada:** [MVP de recuperación personal](docs/28-recuperacion-personal.md).
 - **JF-027 completada:** [MVP de nutrición personal](docs/27-nutricion-personal.md).
 - **JF-025 completada:** [MVP de entrenador](docs/26-mvp-entrenador.md).
 - **JF-021 completada:** [Preparación para producción](docs/25-preparacion-produccion.md). JF-022 queda aplazada.
@@ -198,3 +199,7 @@ En Mis rutinas, elige PPL, Torso / Pierna, Arnold Split, Bro Split, Full body, P
 En Continuidad de la rutina puedes prolongarla hasta una nueva fecha, repetir su contenido en un borrador con fechas sugeridas, modificar una copia para el siguiente bloque o empezar otra rutina. Prolongar una rutina finalizada la deja disponible como borrador. Las citas que ya estaban guardadas conservan sus objetivos. Planifica las semanas nuevas desde Calendario. La última semana ofrece un enlace a Continuidad y otro a la semana siguiente.
 
 La activación automática requiere fecha de inicio y ejercicios disponibles. Si varias rutinas automáticas están listas, se activa la de inicio más reciente. Las demás que ya eran elegibles por fecha quedan para confirmación manual. La rutina principal anterior finaliza al activar la nueva.
+
+## JF-029 · Metas y rutina en Inicio
+
+Inicio muestra las calorías, el agua y las horas de sueño del día según la zona de la cuenta. Cada tarjeta compara el total con la meta definida en Nutrición o Recuperación, según corresponda. Si superas la meta, el anillo se llena y el porcentaje mantiene el valor real. La tarjeta de rutina muestra el cumplimiento semanal y enlaza al Calendario.

@@ -113,3 +113,22 @@ it('isolates the catalog, food diary, hydration and goals between accounts', fun
     $this->assertDatabaseHas('nutrition_water', ['id' => $drink, 'milliliters' => 500, 'user_id' => $this->owner->id]);
     $this->assertDatabaseCount('nutrition_entries', 1);
 });
+
+it('shows the authenticated user daily targets and totals with its configured timezone', function () {
+    $this->owner->preferences()->create(['timezone' => 'America/Santiago']);
+    $this->travelTo('2027-02-02 01:30:00');
+    $this->post('/nutrition/foods', nutritionLabel(['calories' => 440]))->assertSessionHasNoErrors();
+    $food = DB::table('nutrition_foods')->sole()->id;
+    $this->post('/nutrition/entries', nutritionEntry($food, ['quantity' => 200]))->assertSessionHasNoErrors();
+    $this->post('/nutrition/entries', nutritionEntry($food, ['day' => '2027-01-31', 'quantity' => 100]))->assertSessionHasNoErrors();
+    $this->post('/nutrition/water', ['day' => '2027-02-01', 'milliliters' => 750])->assertSessionHasNoErrors();
+    $this->post('/nutrition/water', ['day' => '2027-01-31', 'milliliters' => 100])->assertSessionHasNoErrors();
+    $this->put('/nutrition/goals', nutritionTargets(['calories' => 3500, 'water' => 2400]))->assertSessionHasNoErrors();
+
+    $this->get('/dashboard?zone=UTC')->assertInertia(fn (Assert $p) => $p
+        ->where('nutritionToday.day', '2027-02-01')->where('nutritionToday.calories.value', 880)
+        ->where('nutritionToday.calories.goal', 3500)->where('nutritionToday.water.value', 750)->where('nutritionToday.water.goal', 2400));
+    $this->actingAs(User::factory()->create())->get('/dashboard')->assertInertia(fn (Assert $p) => $p
+        ->where('nutritionToday.calories.value', 0)->where('nutritionToday.calories.goal', null)
+        ->where('nutritionToday.water.value', 0)->where('nutritionToday.water.goal', null));
+});

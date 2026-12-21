@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\User;
+use App\Queries\RecoveryDiary;
 use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
 
@@ -87,4 +88,18 @@ it('keeps recovery data private from another account, including a linked coach',
 it('uses encrypted history for HTTPS and still serves the local HTTP page', function () {
     $this->get('http://localhost/recovery')->assertViewHas('page', fn ($page) => ! isset($page['encryptHistory']));
     $this->get('https://localhost/recovery')->assertViewHas('page', fn ($page) => $page['encryptHistory'] === true);
+});
+
+it('shows the sleep goal on Inicio and preserves the goal timeline', function () {
+    $this->put('/recovery/goal', ['hours' => 8])->assertSessionHasNoErrors();
+    $this->put('/recovery/entry', recoveryDay(['sleepHours' => '6,5']))->assertSessionHasNoErrors();
+    $this->get('/dashboard')->assertInertia(fn (Assert $p) => $p->where('sleepToday.value', 6.5)->where('sleepToday.goal', 8));
+    $this->travel(1)->days();
+    $this->put('/recovery/goal', ['hours' => '7,5'])->assertSessionHasNoErrors();
+    $this->get('/dashboard')->assertInertia(fn (Assert $p) => $p->where('sleepToday.value', 0)->where('sleepToday.goal', 7.5));
+    expect(app(RecoveryDiary::class)->goal($this->owner->id, '2027-01-12'))->toBe(8.0);
+    $this->put('/recovery/goal', ['hours' => null])->assertSessionHasNoErrors();
+    $this->get('/dashboard')->assertInertia(fn (Assert $p) => $p->where('sleepToday.goal', null));
+    $this->actingAs(User::factory()->create())->get('/dashboard')
+        ->assertInertia(fn (Assert $p) => $p->where('sleepToday.value', 0)->where('sleepToday.goal', null));
 });

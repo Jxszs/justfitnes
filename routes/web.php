@@ -45,6 +45,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::prefix('recovery')->name('recovery.')->group(function () {
         Route::get('/', [RecoveryController::class, 'index'])->name('index');
+        Route::put('/goal', [RecoveryController::class, 'goal'])->name('goal');
         Route::put('/entry', [RecoveryController::class, 'save'])->name('save');
         Route::delete('/entries/{entry}', [RecoveryController::class, 'destroy'])->whereNumber('entry')->name('destroy');
     });

@@ -8,6 +8,22 @@ use stdClass;
 
 class RecoveryDiary
 {
+    public function goal(int $owner, string $day): ?float
+    {
+        $goal = DB::table('recovery_goals')->where('user_id', $owner)->where('effective_on', '<=', $day)
+            ->orderByDesc('effective_on')->value('sleep_hundredths');
+
+        return $goal === null ? null : $goal / 100;
+    }
+
+    /** @return array{value: float, goal: float|null} */
+    public function dashboard(int $owner, string $day): array
+    {
+        $value = DB::table('recovery_entries')->where('user_id', $owner)->where('day', $day)->value('sleep_hundredths');
+
+        return ['value' => ($value ?? 0) / 100, 'goal' => $this->goal($owner, $day)];
+    }
+
     /** @return array<string, mixed> */
     public function view(int $owner, CarbonImmutable $date, string $today): array
     {

@@ -7,6 +7,27 @@ use Illuminate\Support\Facades\DB;
 
 class NutritionDiary
 {
+    /** @return array{day: string, calories: array{value: float, goal: int|float|null}, water: array{value: int, goal: int|float|null}} */
+    public function dashboard(int $owner, string $day): array
+    {
+        $total = 0;
+        $entries = DB::table('nutrition_entries')->where('user_id', $owner)->where('day', $day)
+            ->select('quantity_milli', 'food_snapshot')->cursor();
+        foreach ($entries as $entry) {
+            $food = json_decode($entry->food_snapshot, true, 512, JSON_THROW_ON_ERROR);
+            $portion = NutritionAmounts::portion(['calories' => $food['nutrients']['calories']], $entry->quantity_milli, $food['basis']);
+            $total += $portion['calories'];
+        }
+
+        $targets = $this->targets($owner, $day);
+
+        return [
+            'day' => $day,
+            'calories' => ['value' => $total / 1000, 'goal' => $targets['calories']],
+            'water' => ['value' => (int) DB::table('nutrition_water')->where('user_id', $owner)->where('day', $day)->sum('milliliters'), 'goal' => $targets['water']],
+        ];
+    }
+
     /** @return array<string, mixed> */
     public function day(int $owner, string $day, string $today): array
     {

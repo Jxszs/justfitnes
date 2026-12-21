@@ -9,6 +9,13 @@ import {
 
 import { useTrainingWeek } from '@/composables/useTrainingWeek';
 import WeeklyOverview from '@/components/WeeklyOverview.vue';
+import DashboardGoalCard from '@/components/DashboardGoalCard.vue';
+import { index as recovery } from '@/routes/recovery';
+import sleepIllustration from '../../images/dashboard/sleep.webp';
+import { index as nutrition } from '@/routes/nutrition';
+import mealIllustration from '../../images/dashboard/meal.webp';
+import dropIllustration from '../../images/dashboard/drop.webp';
+import trainingIllustration from '../../images/dashboard/training.webp';
 import { computed, watch, ref, onMounted, onUnmounted } from 'vue';
 import { history, calendar, progress } from '@/routes';
 import StartWorkout from '@/components/StartWorkout.vue';
@@ -20,6 +27,12 @@ type Workout = {
     started_on_local_date: string;
 };
 const props = defineProps<{
+    sleepToday: { value: number; goal: number | null };
+    nutritionToday: {
+        day: string;
+        calories: { value: number; goal: number | null };
+        water: { value: number; goal: number | null };
+    };
     summary: {
         start: string;
         end: string;
@@ -202,12 +215,36 @@ const details = computed(() => {
         { label: 'Volumen', value: s.volume.toLocaleString('es-CL') + ' kg' },
     ];
 });
+const nutritionLink = computed(() => nutrition.url({ query: { zone } }));
+const routineHint = computed(() => {
+    const session =
+        sessions.value.find((s) =>
+            ['planned', 'rescheduled', 'in_progress'].includes(
+                s.planning_status,
+            ),
+        ) ?? sessions.value[0];
+    if (session)
+        return (
+            session.name +
+            (sessions.value.length > 1
+                ? ' +' + (sessions.value.length - 1)
+                : '') +
+            ' hoy'
+        );
+    return today.value?.planned ? 'Día de descanso' : 'Abre el calendario';
+});
+const trainingLink = computed(() =>
+    calendar.url({ query: { date: today.value?.iso, zone } }),
+);
 function alignWeek() {
-    if (props.summary.start !== week.value.days[0].iso)
+    if (
+        props.summary.start !== week.value.days[0].iso ||
+        props.nutritionToday.day !== today.value?.iso
+    )
         router.reload({ data: { zone } });
 }
 onMounted(alignWeek);
-watch(() => week.value.days[0].iso, alignWeek);
+watch([() => today.value?.iso, () => week.value.days[0].iso], alignWeek);
 </script>
 <template>
     <Head title="Inicio" />
@@ -242,6 +279,63 @@ watch(() => week.value.days[0].iso, alignWeek);
                 >{{ week.date }}</span
             >
         </header>
+        <section aria-labelledby="daily-goals" class="space-y-2">
+            <h2 id="daily-goals" class="text-lg font-bold">Metas y rutina</h2>
+            <div class="grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-4">
+                <DashboardGoalCard
+                    label="Calorías"
+                    :description="
+                        nutritionToday.calories.goal === null
+                            ? 'Hoy · Define una meta'
+                            : 'Consumo de hoy'
+                    "
+                    :value="nutritionToday.calories.value"
+                    :goal="nutritionToday.calories.goal"
+                    unit="kcal"
+                    :image="mealIllustration"
+                    tone="meal"
+                    :href="nutritionLink"
+                />
+                <DashboardGoalCard
+                    label="Hidratación"
+                    :description="
+                        nutritionToday.water.goal === null
+                            ? 'Hoy · Define una meta'
+                            : 'Agua de hoy'
+                    "
+                    :value="nutritionToday.water.value"
+                    :goal="nutritionToday.water.goal"
+                    unit="ml"
+                    :image="dropIllustration"
+                    tone="water"
+                    :href="nutritionLink"
+                />
+                <DashboardGoalCard
+                    label="Sueño"
+                    :description="
+                        sleepToday.goal === null
+                            ? 'Hoy · Define una meta'
+                            : 'Horas registradas hoy'
+                    "
+                    :value="sleepToday.value"
+                    :goal="sleepToday.goal"
+                    unit="h"
+                    :image="sleepIllustration"
+                    tone="sleep"
+                    :href="recovery.url({ query: { zone } })"
+                />
+                <DashboardGoalCard
+                    label="Rutina planificada"
+                    :description="routineHint"
+                    :value="summary.plan.fulfilled"
+                    :goal="summary.plan.total || null"
+                    unit="sesiones de la semana"
+                    :image="trainingIllustration"
+                    tone="training"
+                    :href="trainingLink"
+                />
+            </div>
+        </section>
         <WeeklyOverview :zone="zone" :days="days" />
         <section v-if="pending.length" class="jf-card space-y-3">
             <h2 class="font-bold">¿Entrenaste en estas fechas?</h2>

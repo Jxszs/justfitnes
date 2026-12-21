@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
 import { onMounted, ref, watch } from 'vue';
-import { destroy, index, save } from '@/routes/recovery';
+import { destroy, goal, index, save } from '@/routes/recovery';
 
 type Metric = 'sleepHours' | 'sleepQuality' | 'energy' | 'fatigue';
 type Day = Record<Metric, number | null> & { id: number; day: string };
@@ -11,6 +11,7 @@ const props = defineProps<{
     today: string;
     zone: string;
     hasAccountZone: boolean;
+    sleepGoal: number | null;
     start: string;
     entry: Entry | null;
     week: Day[];
@@ -29,6 +30,15 @@ const scales = [
     { key: 'energy', low: 'Muy baja', high: 'Muy alta' },
     { key: 'fatigue', low: 'Muy baja', high: 'Muy alta' },
 ] as const;
+const sleepTarget = useForm({ hours: '', zone: props.zone });
+watch(
+    [() => props.sleepGoal, () => props.zone],
+    ([hours, zone]) => {
+        sleepTarget.hours = hours === null ? '' : String(hours);
+        sleepTarget.zone = zone;
+    },
+    { immediate: true },
+);
 const dateInput = ref(props.day);
 const deleting = ref(false);
 const saved = ref('');
@@ -188,6 +198,42 @@ onMounted(() => {
             </form>
         </header>
 
+        <details class="jf-card space-y-3">
+            <summary class="cursor-pointer font-semibold">
+                Mi meta de sueño
+            </summary>
+            <form
+                class="flex flex-wrap items-end gap-3"
+                @submit.prevent="
+                    sleepTarget.put(goal.url(), { preserveScroll: true })
+                "
+            >
+                <label class="space-y-1"
+                    ><span class="block">Horas de sueño al día</span>
+                    <input
+                        v-model="sleepTarget.hours"
+                        inputmode="decimal"
+                        class="w-full rounded-lg border bg-background p-2"
+                    />
+                </label>
+                <button class="jf-action" :disabled="sleepTarget.processing">
+                    Guardar meta de sueño
+                </button>
+            </form>
+            <p class="text-sm text-muted-foreground">
+                Se aplica desde hoy. Deja el campo vacío para quitar la meta.
+            </p>
+            <p
+                v-if="sleepTarget.errors.hours"
+                role="alert"
+                class="text-destructive"
+            >
+                {{ sleepTarget.errors.hours }}
+            </p>
+            <p v-if="sleepTarget.recentlySuccessful" role="status">
+                Meta de sueño guardada.
+            </p>
+        </details>
         <section class="jf-card space-y-4">
             <h2 class="text-xl font-bold">Registro del {{ labelDate(day) }}</h2>
             <form class="space-y-3" @submit.prevent="submit">
