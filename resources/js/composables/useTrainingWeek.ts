@@ -37,6 +37,7 @@ export function useTrainingWeek() {
             const day = new Date(today);
             day.setUTCDate(today.getUTCDate() + i - offset);
             return {
+                iso: day.toISOString().slice(0, 10),
                 label: ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'][
                     day.getUTCDay()
                 ],

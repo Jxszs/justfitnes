@@ -6,8 +6,8 @@ Aplicación web responsive para planificar y registrar entrenamientos, con segui
 
 ## Estado
 
-- **Etapa actual:** JF-008 · Rutinas y plantillas.
-- **Siguiente etapa:** JF-009 · Planificación semanal.
+- **Etapa actual:** JF-009 · Planificación semanal.
+- **Siguiente etapa:** JF-010 · Calendario y reprogramación.
 - **Base:** Laravel starter kit (Vue + Inertia + TypeScript) conservado.
 
 ## Stack (base validada)
@@ -91,3 +91,11 @@ Ejecuta `php artisan migrate` y abre [Mis rutinas](http://justfitnes.test/routin
 La activación es manual dentro del período elegido. Para el cierre automático por fecha, mantén el programador de Laravel activo con `php artisan schedule:work`. Se revisan los vencimientos cada hora en la zona del usuario (UTC por defecto). También puedes ejecutar `php artisan routines:expire`.
 
 El historial permite comparar, copiar o restaurar versiones. Restaurar requiere guardar de nuevo y conserva las versiones anteriores. El calendario semanal se aborda en JF-009.
+
+## JF-009 · Planificación semanal
+
+Ejecuta `php artisan migrate` antes de abrir [Calendario](http://justfitnes.test/calendar). Crea una rutina con sesiones y ejercicios disponibles. Selecciona entre uno y siete días y un período de hasta 26 semanas. La primera semana solo permite fechas desde hoy. Para planificar semanas completas, empieza en la siguiente.
+
+La distribución reinicia, rota o repite tu propuesta personalizada. El modo híbrido permite mezclar rutinas. Hasta cuatro sesiones por día cuentan como una fecha. Los días sin sesiones dentro del plan son descansos. El inicio muestra las sesiones de hoy.
+
+Editar día permite cambiar esa fecha o el mismo día semanal hasta el final del período. Editar semana solo cambia la semana visible. Reducir los días o usar otra rutina marca la semana en azul. Reordenar las sesiones de la misma rutina mantiene el verde. El plan guarda la versión y los objetivos originales. No se sobrescriben períodos existentes ni sesiones iniciadas.

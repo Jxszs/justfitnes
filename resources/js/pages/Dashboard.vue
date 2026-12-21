@@ -9,9 +9,40 @@ import {
 import DashboardCard from '@/components/DashboardCard.vue';
 import { useTrainingWeek } from '@/composables/useTrainingWeek';
 import WeeklyOverview from '@/components/WeeklyOverview.vue';
-import { history, routines } from '@/routes';
+import { computed } from 'vue';
+import { history, calendar } from '@/routes';
+const props = defineProps<{
+    agenda: {
+        scheduled_date: string;
+        scheduled_time: string | null;
+        name: string;
+    }[];
+    ranges: {
+        week_start_date: string;
+        week_end_date: string;
+        week_kind: string;
+    }[];
+}>();
 const page = usePage();
 const week = useTrainingWeek();
+const days = computed(() =>
+    week.value.days.map((d) => {
+        const range = props.ranges.find(
+            (r) => r.week_start_date <= d.iso && r.week_end_date >= d.iso,
+        );
+        return {
+            ...d,
+            planned: !!range,
+            adapted: range?.week_kind === 'adapted',
+            sessions: props.agenda.filter((s) => s.scheduled_date === d.iso)
+                .length,
+        };
+    }),
+);
+const today = computed(() => days.value.find((d) => d.active));
+const sessions = computed(() =>
+    props.agenda.filter((s) => s.scheduled_date === today.value?.iso),
+);
 </script>
 <template>
     <Head title="Inicio" />
@@ -26,7 +57,7 @@ const week = useTrainingWeek();
             </h1>
             <span class="text-sm text-muted-foreground">{{ week.date }}</span>
         </header>
-        <WeeklyOverview :days="week.days" />
+        <WeeklyOverview :days="days" />
         <div class="grid gap-5 lg:grid-cols-[1.3fr_1fr]">
             <section
                 class="jf-card relative isolate flex flex-col justify-between gap-7 overflow-hidden lg:row-span-2"
@@ -37,19 +68,38 @@ const week = useTrainingWeek();
                 >
                     <Dumbbell />Entrenamiento de hoy
                 </h2>
-                <div>
+                <div class="space-y-2">
                     <p
-                        class="max-w-md text-2xl font-extrabold tracking-tight sm:text-3xl"
+                        v-for="(s, i) in sessions"
+                        :key="i"
+                        class="text-2xl font-bold wrap-anywhere"
                     >
-                        Todavía no tienes un entrenamiento programado.
+                        {{ s.scheduled_time?.slice(0, 5) }} {{ s.name }}
                     </p>
-                    <p class="mt-3 max-w-xs text-muted-foreground">
-                        Crea tu primera rutina para comenzar a organizar tus
-                        entrenamientos.
+                    <p v-if="!sessions.length" class="text-2xl font-bold">
+                        {{
+                            today?.planned
+                                ? 'Día de descanso'
+                                : 'Todavía no tienes un entrenamiento programado.'
+                        }}
                     </p>
                 </div>
-                <Link :href="routines()" class="jf-action sm:self-start"
-                    >Ver mis rutinas <ArrowUpRight class="size-5"
+                <Link
+                    :href="
+                        calendar({
+                            query: {
+                                date: today?.iso,
+                                zone:
+                                    page.props.calendarSettings?.timezone ||
+                                    Intl.DateTimeFormat().resolvedOptions()
+                                        .timeZone,
+                            },
+                        })
+                    "
+                    class="jf-action sm:self-start"
+                >
+                    {{ today?.planned ? 'Ver semana' : 'Planificar semana' }}
+                    <ArrowUpRight class="size-5"
                 /></Link>
             </section>
             <DashboardCard

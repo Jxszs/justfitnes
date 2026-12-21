@@ -2,13 +2,14 @@
 
 use App\Http\Controllers\ExerciseController;
 use App\Http\Controllers\RoutineController;
+use App\Http\Controllers\WeekController;
 use Illuminate\Support\Facades\Route;
 use Laravel\Fortify\Features;
 
 Route::inertia('/', 'Welcome', ['canRegister' => Features::enabled(Features::registration())])->name('home');
 
 Route::middleware(['auth', 'verified'])->group(function () {
-    Route::inertia('dashboard', 'Dashboard')->name('dashboard');
+    Route::get('dashboard', [WeekController::class, 'dashboard'])->name('dashboard');
     Route::get('routines', [RoutineController::class, 'index'])->name('routines');
     Route::post('routines', [RoutineController::class, 'save'])->name('plans.store');
     Route::put('routines/{routine}', [RoutineController::class, 'save'])->whereNumber('routine')->name('plans.update');
@@ -17,7 +18,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('exercises', [ExerciseController::class, 'save'])->name('catalog.store');
     Route::put('exercises/{exercise}', [ExerciseController::class, 'save'])->whereNumber('exercise')->name('catalog.update');
     Route::patch('exercises/{exercise}/archive', [ExerciseController::class, 'archive'])->whereNumber('exercise')->name('catalog.archive');
-    Route::inertia('calendar', 'Calendar')->name('calendar');
+    Route::get('calendar', [WeekController::class, 'index'])->name('calendar');
+    Route::post('calendar/weeks', [WeekController::class, 'save'])->name('planning.save');
     Route::inertia('history', 'History')->name('history');
     Route::inertia('progress', 'Progress')->name('progress');
 });
