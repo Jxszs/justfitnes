@@ -7,6 +7,7 @@ Aplicación web responsive para planificar y registrar entrenamientos, con segui
 ## Estado
 
 - **Última etapa completada:** JF-019 · Correcciones de la auditoría del MVP.
+- **JF-020 en curso** · [Pruebas móviles](docs/24-pruebas-moviles.md). Falta la validación en teléfono físico.
 - **Base:** Laravel starter kit (Vue + Inertia + TypeScript) conservado.
 
 ## Stack (base validada)
