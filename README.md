@@ -6,8 +6,8 @@ Aplicación web responsive para planificar y registrar entrenamientos, con segui
 
 ## Estado
 
-- **Etapa actual:** JF-015 · Dashboard con datos reales.
-- **Siguiente etapa:** JF-016 · Pruebas integrales.
+- **Etapa actual:** JF-016 · Pruebas integrales.
+- **Siguiente etapa:** JF-017 · Refinamiento visual.
 - **Base:** Laravel starter kit (Vue + Inertia + TypeScript) conservado.
 
 ## Stack (base validada)
@@ -145,3 +145,12 @@ Las pruebas de combinación se ejecutan con `npm run check` (Node 22.6 o posteri
 Inicio separa días activos, asistencias y ejecución de la semana. Una parcial acredita asistencia. Las recuperaciones acreditan la semana del plan original y marcan actividad en el día real. Las sesiones libres sin recuperación cuentan como extras. Las series de trabajo confirmadas determinan los ejercicios realizados por sesión y el volumen en kg, con la misma conversión que Historial. Los cambios locales pendientes se reflejan tras sincronizarse.
 
 En Calendario cada columna representa una semana de lunes a domingo. El gris indica que no hay asistencia registrada. Los cuatro tonos violetas corresponden a 0–4, 5–9, 10–14 y 15 o más series de trabajo confirmadas. Selecciona un punto para consultar su semana. Puedes usar las flechas del teclado y pulsar Intro. La vista mensual conserva los estados de planificación.
+
+## JF-016 · Pruebas integrales
+
+Ejecuta `npm install` y `npm run build` antes de `composer ci:check`. El mismo flujo de GitHub Actions incluye las pruebas de navegador. Requiere Chrome instalado, Node 22 actualizado y PHP con SQLite. Playwright Core usa el Chrome del equipo.
+
+- `php artisan test --filter=TrainingJourneyTest` recorre perfil, catálogo, rutina, agenda, cambio de día, medianoche en Santiago, pausa, reintentos, historial, métricas y precarga. También comprueba una recuperación entre semanas, la papelera y el aislamiento entre cuentas.
+- `npm run test:browser` inicia Laravel en una dirección local temporal con datos ficticios. Dos contextos de Chrome simulan dispositivos distintos. El recorrido comprueba cambios concurrentes, desconexión, cierre de pestaña, recuperación y coherencia del volumen. Verifica las 366 fechas de 2028 y la navegación del calendario a 390 y 1366 píxeles de ancho.
+
+Las pruebas de Laravel usan SQLite en memoria. El navegador usa una base temporal independiente que se elimina al terminar. El recorrido utiliza la última compilación, incluso si Vite está en ejecución.

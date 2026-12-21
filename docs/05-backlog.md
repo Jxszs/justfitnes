@@ -28,7 +28,7 @@ Fuente funcional: `Maestro-v1.txt`, `Revision-MVP.md`, `Trazabilidad-MVP.md` (D0
 | JF-013   | P0        | COMPLETADO                              | Historial y correcciones                                     | JF-012         | A10, A11                                                                                                        |
 | JF-014   | P0        | COMPLETADO                              | Sincronización offline                                       | JF-011         | D10                                                                                                             |
 | JF-015   | P1        | COMPLETADO                              | Dashboard con datos reales                                   | JF-013         | A13                                                                                                             |
-| JF-016   | P0        | PENDIENTE                               | Pruebas integrales                                           | JF-014, JF-015 | A14                                                                                                             |
+| JF-016   | P0        | COMPLETADO                              | Pruebas integrales                                           | JF-014, JF-015 | A14                                                                                                             |
 | JF-017   | P1        | PENDIENTE                               | Refinamiento visual                                          | JF-016         | Revisar flujos responsive                                                                                       |
 
 ## Mapeo con trazabilidad previa (Maestro/Revisión)
@@ -76,4 +76,4 @@ Fuente funcional: `Maestro-v1.txt`, `Revision-MVP.md`, `Trazabilidad-MVP.md` (D0
 
 ## Siguiente etapa
 
-JF-016. Pruebas integrales. Priorizar el MVP funcional y crear las migraciones por módulo tras revisar su diseño. La identidad definitiva se aplaza a JF-017.
+JF-017. Refinamiento visual. Priorizar el MVP funcional y crear las migraciones por módulo tras revisar su diseño. La identidad definitiva se aplaza a JF-017.
