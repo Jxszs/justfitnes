@@ -6,7 +6,8 @@ Aplicación web responsive para planificar y registrar entrenamientos, con segui
 
 ## Estado
 
-- **Última etapa completada:** JF-027 · [MVP de nutrición personal](docs/27-nutricion-personal.md).
+- **Última etapa completada:** JF-028 · [MVP de recuperación personal](docs/28-recuperacion-personal.md).
+- **JF-027 completada:** [MVP de nutrición personal](docs/27-nutricion-personal.md).
 - **JF-025 completada:** [MVP de entrenador](docs/26-mvp-entrenador.md).
 - **JF-021 completada:** [Preparación para producción](docs/25-preparacion-produccion.md). JF-022 queda aplazada.
 - **Base:** Laravel starter kit (Vue + Inertia + TypeScript) conservado.

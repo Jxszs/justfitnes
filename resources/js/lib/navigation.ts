@@ -8,6 +8,7 @@ import {
     ChartNoAxesCombined,
     Users,
     Utensils,
+    Moon,
 } from '@lucide/vue';
 import {
     dashboard,
@@ -18,6 +19,7 @@ import {
     progress,
 } from '@/routes';
 import { index as nutrition } from '@/routes/nutrition';
+import { index as recovery } from '@/routes/recovery';
 import { index as coaching } from '@/routes/coaching';
 import { edit } from '@/routes/profile';
 export const menu = [
@@ -33,6 +35,7 @@ export const menu = [
         quick: false,
     },
     { title: 'Nutrición', href: nutrition(), icon: Utensils, quick: false },
+    { title: 'Recuperación', href: recovery(), icon: Moon, quick: false },
     { title: 'Coaching', href: coaching(), icon: Users, quick: false },
     { title: 'Configuración', href: edit(), icon: Settings, quick: false },
 ];

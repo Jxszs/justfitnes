@@ -5,6 +5,7 @@ use App\Http\Controllers\CoachingController;
 use App\Http\Controllers\ExerciseController;
 use App\Http\Controllers\HistoryController;
 use App\Http\Controllers\NutritionController;
+use App\Http\Controllers\RecoveryController;
 use App\Http\Controllers\RoutineController;
 use App\Http\Controllers\WeekController;
 use App\Http\Controllers\WorkoutController;
@@ -40,6 +41,12 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::put('/water/{drink}', [NutritionController::class, 'water'])->whereNumber('drink')->name('editWater');
         Route::delete('/water/{drink}', [NutritionController::class, 'removeWater'])->whereNumber('drink')->name('removeWater');
         Route::put('/goals', [NutritionController::class, 'goals'])->name('goals');
+    });
+
+    Route::prefix('recovery')->name('recovery.')->group(function () {
+        Route::get('/', [RecoveryController::class, 'index'])->name('index');
+        Route::put('/entry', [RecoveryController::class, 'save'])->name('save');
+        Route::delete('/entries/{entry}', [RecoveryController::class, 'destroy'])->whereNumber('entry')->name('destroy');
     });
 
     Route::get('dashboard', [WeekController::class, 'dashboard'])->name('dashboard');

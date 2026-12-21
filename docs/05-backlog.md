@@ -40,6 +40,7 @@ Fuente funcional: `Maestro-v1.txt`, `Revision-MVP.md`, `Trazabilidad-MVP.md` (D0
 | JF-025   | P1        | COMPLETADO                              | MVP de entrenador                                            | JF-024         | [Invitación, permisos, propuestas y revocación](26-mvp-entrenador.md)                                           |
 | JF-026   | P0        | COMPLETADO                              | Divisiones, plantillas y continuidad del MVP personal        | JF-025         | Siete divisiones, activación por fecha y continuidad versionada                                                 |
 | JF-027   | P1        | COMPLETADO                              | MVP de nutrición personal                                    | JF-026         | [Catálogo, comidas, agua, metas e historial](27-nutricion-personal.md)                                          |
+| JF-028   | P1        | COMPLETADO                              | MVP de recuperación personal                                 | JF-027         | [Sueño, energía, fatiga y resumen de siete días](28-recuperacion-personal.md)                                   |
 
 ## Mapeo con trazabilidad previa (Maestro/Revisión)
 
