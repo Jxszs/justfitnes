@@ -6,8 +6,8 @@ Aplicación web responsive para planificar y registrar entrenamientos, con segui
 
 ## Estado
 
-- **Etapa actual:** JF-007 · Catálogo personal de ejercicios.
-- **Siguiente etapa:** JF-008 · Rutinas y plantillas.
+- **Etapa actual:** JF-008 · Rutinas y plantillas.
+- **Siguiente etapa:** JF-009 · Planificación semanal.
 - **Base:** Laravel starter kit (Vue + Inertia + TypeScript) conservado.
 
 ## Stack (base validada)
@@ -83,3 +83,11 @@ Ejecuta `php artisan migrate` para crear las tablas de perfil y preferencias. En
 ## JF-007 · Ejercicios
 
 Ejecuta `php artisan migrate` antes de abrir [Ejercicios](http://justfitnes.test/exercises). La migración incluye grupos musculares y equipos. Cada usuario puede empezar desde cero o adaptar uno de ocho ejemplos. Los nombres se reservan también al archivar. Para reutilizarlos, recupera el ejercicio desde Archivados. Quitar una variante conserva su identificador si se vuelve a añadir con el mismo nombre.
+
+## JF-008 · Rutinas y plantillas
+
+Ejecuta `php artisan migrate` y abre [Mis rutinas](http://justfitnes.test/routines). Elige una estructura o copia sesiones de otra rutina. Los objetivos de cada ejercicio se aplican a todas sus series y son independientes por sesión. Puedes guardar borradores vacíos. Para activar una rutina, completa las sesiones sin archivar. Activar otra principal finaliza la anterior.
+
+La activación es manual dentro del período elegido. Para el cierre automático por fecha, mantén el programador de Laravel activo con `php artisan schedule:work`. Se revisan los vencimientos cada hora en la zona del usuario (UTC por defecto). También puedes ejecutar `php artisan routines:expire`.
+
+El historial permite comparar, copiar o restaurar versiones. Restaurar requiere guardar de nuevo y conserva las versiones anteriores. El calendario semanal se aborda en JF-009.

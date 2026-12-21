@@ -1,20 +1,860 @@
 <script setup lang="ts">
-import { Head } from '@inertiajs/vue3';
-import { Dumbbell } from '@lucide/vue';
-import DashboardCard from '@/components/DashboardCard.vue';
+import { Head, Link, router, useForm } from '@inertiajs/vue3';
+import { ref, computed, nextTick } from 'vue';
+import { store, update, transition } from '@/routes/plans';
+import { exercises } from '@/routes';
+
+type Item = {
+    id: number;
+    name: string;
+    tracking_mode: string;
+    default_weight_unit: string | null;
+    variants: { id: number; name: string }[];
+};
+type Amount = number | null | '';
+type Row = {
+    exercise: number | null;
+    variant: number | null;
+    sets: number;
+    min: Amount;
+    max: Amount;
+    weight: Amount;
+    unit: string;
+    seconds: Amount;
+    distance: Amount;
+    distance_unit: string;
+    rest: Amount;
+    optional: boolean;
+    notes: string | null;
+    label?: string;
+    variant_name?: string | null;
+    mode?: string;
+};
+type Session = {
+    archived?: boolean;
+    name: string;
+    minutes: Amount;
+    notes: string | null;
+    rows: Row[];
+};
+type Draft = {
+    name: string;
+    goal: string | null;
+    split: string;
+    starts_on: string | null;
+    ends_on: string | null;
+    sessions: Session[];
+};
+type Version = {
+    version_number: number;
+    published_at: string;
+    snapshot: Draft;
+};
+const states = {
+    draft: 'Borrador',
+    active: 'Principal',
+    ended: 'Finalizada',
+    archived: 'Archivada',
+};
+type Plan = {
+    id: number;
+    name: string;
+    status: keyof typeof states;
+    versions: Version[];
+};
+const props = defineProps<{
+    plans: Plan[];
+    catalog: Item[];
+    distanceUnit: string;
+}>();
+const presets: Record<string, string[]> = {
+    PPL: ['Push', 'Pull', 'Legs'],
+    'Torso / Pierna': ['Torso A', 'Pierna A', 'Torso B', 'Pierna B'],
+    'Full body': ['Full body A', 'Full body B', 'Full body C'],
+    Personalizada: ['Sesión 1'],
+};
+const session = (name: string): Session => ({
+    name,
+    minutes: null,
+    notes: '',
+    rows: [],
+});
+const blank = (): Draft => ({
+    name: '',
+    goal: '',
+    split: 'Personalizada',
+    starts_on: '',
+    ends_on: '',
+    sessions: [session('Sesión 1')],
+});
+const form = useForm({ ...blank(), base: 0, source: null as number | null });
+const editing = ref(false),
+    current = ref<number | null>(null),
+    archived = ref(false),
+    notice = ref(''),
+    error = ref('');
+const selected = ref<Record<number, number>>({});
+const visible = computed(() =>
+    props.plans.filter((p) => (p.status === 'archived') === archived.value),
+);
+const version = (p: Plan) =>
+    p.versions[selected.value[p.id] ?? 0] ?? p.versions[0];
+const item = (row: Row) => props.catalog.find((x) => x.id === row.exercise);
+const library = computed(() =>
+    props.plans
+        .filter((p) => p.status !== 'archived')
+        .flatMap((p) =>
+            p.versions[0].snapshot.sessions
+                .filter((s) => !s.archived)
+                .map((s) => ({ from: p.name, session: s })),
+        ),
+);
+function importSession(s: Session) {
+    const copy: Session = JSON.parse(JSON.stringify(s));
+    const first = form.sessions[0];
+    if (
+        form.sessions.length === 1 &&
+        first.name === 'Sesión 1' &&
+        !first.rows.length &&
+        !first.minutes &&
+        !first.notes
+    ) {
+        form.sessions.splice(0, 1, copy);
+    } else {
+        form.sessions.push(copy);
+    }
+}
+function open(plan?: Plan, copy = false) {
+    const v = plan ? version(plan) : null;
+    current.value = plan && !copy ? plan.id : null;
+    const draft: Draft = v ? JSON.parse(JSON.stringify(v.snapshot)) : blank();
+    if (copy) {
+        draft.name = (draft.name + ' (copia)').slice(0, 100);
+        draft.starts_on = '';
+        draft.ends_on = '';
+    }
+    form.clearErrors();
+    Object.assign(form, draft, {
+        base: plan && !copy ? plan.versions[0].version_number : 0,
+        source: copy ? null : (v?.version_number ?? null),
+    });
+    editing.value = true;
+    notice.value = '';
+    error.value = '';
+    void nextTick(() => window.scrollTo(0, 0));
+}
+function preset(key: string) {
+    if (
+        form.sessions.some((s) => s.rows.length || s.notes || s.minutes) ||
+        form.sessions.length > 1 ||
+        form.sessions[0]?.name !== 'Sesión 1'
+    ) {
+        if (
+            !window.confirm(
+                '¿Reemplazar las sesiones de este formulario por una estructura vacía?',
+            )
+        )
+            return;
+    }
+    form.split = key;
+    form.sessions = presets[key].map(session);
+}
+function add(s: Session) {
+    s.rows.push({
+        exercise: null,
+        variant: null,
+        sets: 3,
+        min: null,
+        max: null,
+        weight: null,
+        unit: 'kg',
+        seconds: null,
+        distance: null,
+        distance_unit: props.distanceUnit,
+        rest: 90,
+        optional: false,
+        notes: '',
+    });
+}
+function change(r: Row) {
+    Object.assign(r, {
+        variant: null,
+        min: null,
+        max: null,
+        weight: null,
+        seconds: null,
+        distance: null,
+        unit: item(r)?.default_weight_unit ?? 'kg',
+    });
+}
+function move<T>(list: T[], i: number, step: number) {
+    list.splice(i + step, 0, ...list.splice(i, 1));
+}
+function duplicate(s: Session) {
+    const copy: Session = JSON.parse(JSON.stringify(s));
+    copy.name = (s.name.replace(/ A$/, '') + ' B').slice(0, 80);
+    copy.archived = false;
+    form.sessions.push(copy);
+}
+function save() {
+    form.transform((data) => ({
+        ...data,
+        sessions: data.sessions.map((s) => ({
+            ...s,
+            rows: s.rows.map((r) => ({
+                exercise: r.exercise,
+                variant: r.variant,
+                sets: r.sets,
+                min: r.min,
+                max: r.max,
+                weight: r.weight,
+                unit: r.unit,
+                seconds: r.seconds,
+                distance: r.distance,
+                distance_unit: r.distance_unit,
+                rest: r.rest,
+                optional: r.optional,
+                notes: r.notes,
+            })),
+        })),
+    }));
+    const options = {
+        onSuccess: () => {
+            editing.value = false;
+            archived.value = false;
+            selected.value = {};
+            notice.value = 'Rutina guardada.';
+        },
+    };
+    if (current.value) {
+        form.put(update.url(current.value), options);
+    } else {
+        form.post(store.url(), options);
+    }
+}
+function act(p: Plan, action: string) {
+    const main = props.plans.find((x) => x.status === 'active');
+    if (
+        action === 'activate' &&
+        main &&
+        !window.confirm(
+            'Al activar ' +
+                p.name +
+                ' finalizará ' +
+                main.name +
+                '. ¿Continuar?',
+        )
+    )
+        return;
+    if (
+        action === 'archive' &&
+        p.status === 'active' &&
+        !window.confirm('¿Archivar la principal y dejar de usarla?')
+    )
+        return;
+    error.value = '';
+    notice.value = '';
+    router.patch(
+        transition.url(p.id),
+        { action },
+        {
+            onError: (e) => {
+                error.value = e.action;
+            },
+            onSuccess: () => {
+                archived.value = false;
+                notice.value =
+                    action === 'activate'
+                        ? 'Rutina principal actualizada.'
+                        : action === 'archive'
+                          ? 'Rutina archivada.'
+                          : 'Recuperada como borrador.';
+            },
+        },
+    );
+}
+function summary(r: Row) {
+    return [
+        r.label,
+        r.variant_name,
+        r.sets + ' series',
+        r.min
+            ? r.min + (r.max && r.max !== r.min ? '–' + r.max : '') + ' reps'
+            : '',
+        r.weight != null && r.weight !== '' ? r.weight + ' ' + r.unit : '',
+        r.seconds ? r.seconds + ' s' : '',
+        r.distance ? r.distance + ' ' + r.distance_unit : '',
+        r.rest != null && r.rest !== '' ? 'Descanso ' + r.rest + ' s' : '',
+        r.optional ? 'Opcional' : '',
+        r.notes,
+    ]
+        .filter(Boolean)
+        .join(' · ');
+}
 </script>
 <template>
     <Head title="Mis rutinas" />
-    <div class="mx-auto w-full max-w-6xl space-y-6 p-4 md:p-8">
-        <h1 class="jf-title text-3xl sm:text-5xl">Mis rutinas</h1>
-
-        <DashboardCard
-            :icon="Dumbbell"
-            title="Planificación"
-            message="Organiza tus entrenamientos y administra tus planificaciones."
-            ><p class="mt-6 border-t pt-5 font-medium">
-                Todavía no tienes rutinas.
-            </p></DashboardCard
-        >
+    <div class="mx-auto w-full max-w-5xl space-y-5 p-4 md:p-8">
+        <header class="flex flex-wrap items-center justify-between gap-3">
+            <h1 class="jf-title text-3xl sm:text-5xl">
+                {{
+                    editing
+                        ? current
+                            ? 'Editar rutina'
+                            : 'Nueva rutina'
+                        : 'Mis rutinas'
+                }}
+            </h1>
+            <button v-if="!editing" class="jf-action" @click="open()">
+                + Nueva rutina
+            </button>
+        </header>
+        <template v-if="!editing">
+            <div class="flex flex-wrap gap-3">
+                <button
+                    v-for="a in [false, true]"
+                    :key="String(a)"
+                    class="chip"
+                    :aria-pressed="archived === a"
+                    @click="
+                        archived = a;
+                        notice = '';
+                        error = '';
+                    "
+                >
+                    {{ a ? 'Archivadas' : 'Guardadas' }}
+                </button>
+            </div>
+            <p v-if="notice" role="status">{{ notice }}</p>
+            <p v-if="error" role="alert" class="text-destructive">
+                {{ error }}
+            </p>
+            <section v-if="!visible.length" class="jf-card">
+                <h2 class="text-xl font-bold">
+                    {{
+                        archived
+                            ? 'No hay rutinas archivadas.'
+                            : 'Todavía no tienes rutinas.'
+                    }}
+                </h2>
+                <p v-if="!archived" class="mt-2 text-muted-foreground">
+                    Empieza con Push / Pull / Legs, Torso / Pierna, Full body o
+                    tu propia distribución.
+                </p>
+            </section>
+            <article
+                v-for="p in visible"
+                :key="p.id"
+                class="jf-card space-y-4 wrap-anywhere"
+            >
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <p class="text-sm font-bold text-[var(--signal)]">
+                            {{ states[p.status] }} ·
+                            {{ version(p).snapshot.split }}
+                        </p>
+                        <h2 class="text-2xl font-bold">
+                            {{ version(p).snapshot.name }}
+                        </h2>
+                    </div>
+                    <label
+                        >Historial<select
+                            :value="selected[p.id] ?? 0"
+                            @change="
+                                selected[p.id] = Number(
+                                    ($event.target as HTMLSelectElement).value,
+                                )
+                            "
+                        >
+                            <option
+                                v-for="(v, i) in p.versions"
+                                :key="v.version_number"
+                                :value="i"
+                            >
+                                Versión {{ v.version_number }} ·
+                                {{ v.published_at.slice(0, 10) }}
+                                {{ i === 0 ? '(actual)' : '' }}
+                            </option>
+                        </select></label
+                    >
+                </div>
+                <details v-if="selected[p.id]" class="rounded-xl border p-3">
+                    <summary class="cursor-pointer font-semibold">
+                        Comparar con la versión actual
+                    </summary>
+                    <div class="mt-3 grid gap-4 text-sm md:grid-cols-2">
+                        <div
+                            v-for="v in [version(p), p.versions[0]]"
+                            :key="v.version_number"
+                        >
+                            <b
+                                >V{{ v.version_number }} ·
+                                {{ v.snapshot.name }}</b
+                            >
+                            <p>
+                                {{ v.snapshot.goal }} · {{ v.snapshot.split }}
+                            </p>
+                            <p>
+                                {{ v.snapshot.starts_on || 'Inicio libre' }} ·
+                                {{ v.snapshot.ends_on || 'Sin fecha final' }}
+                            </p>
+                            <div
+                                v-for="(s, i) in v.snapshot.sessions"
+                                :key="i"
+                                class="mt-2 border-t pt-2"
+                            >
+                                <strong
+                                    >{{ s.name }}
+                                    {{
+                                        s.archived ? '(archivada)' : ''
+                                    }}</strong
+                                >
+                                <p>
+                                    {{ s.minutes ? s.minutes + ' min' : '' }}
+                                    {{ s.notes }}
+                                </p>
+                                <p v-for="(r, j) in s.rows" :key="j">
+                                    {{ summary(r) }}
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </details>
+                <p v-if="version(p).snapshot.goal">
+                    {{ version(p).snapshot.goal }}
+                </p>
+                <p class="text-sm text-muted-foreground">
+                    {{ version(p).snapshot.starts_on || 'Inicio libre' }} ·
+                    {{ version(p).snapshot.ends_on || 'Sin fecha final' }}
+                </p>
+                <details
+                    v-for="(s, i) in version(p).snapshot.sessions"
+                    :key="i"
+                    class="border-t pt-3"
+                >
+                    <summary class="cursor-pointer font-semibold">
+                        {{ i + 1 }}. {{ s.name }} ·
+                        {{ s.archived ? 'Archivada · ' : ''
+                        }}{{ s.rows.length }}
+                        {{ s.rows.length === 1 ? 'ejercicio' : 'ejercicios' }}
+                        {{ s.minutes ? ' · ' + s.minutes + ' min' : '' }}
+                    </summary>
+                    <p class="mt-1 text-sm">{{ s.notes }}</p>
+                    <p
+                        v-for="(r, j) in s.rows"
+                        :key="j"
+                        class="mt-2 text-sm text-muted-foreground"
+                    >
+                        {{ j + 1 }}. {{ summary(r) }}
+                    </p>
+                </details>
+                <div class="flex flex-wrap gap-3 border-t pt-4">
+                    <button
+                        v-if="p.status === 'draft' && !selected[p.id]"
+                        class="jf-action"
+                        @click="act(p, 'activate')"
+                    >
+                        Activar como principal
+                    </button>
+                    <button
+                        v-if="['draft', 'active'].includes(p.status)"
+                        class="chip"
+                        @click="open(p)"
+                    >
+                        {{
+                            selected[p.id]
+                                ? 'Restaurar como nueva versión'
+                                : 'Editar'
+                        }}
+                    </button>
+                    <button class="chip" @click="open(p, true)">
+                        Duplicar
+                    </button>
+                    <button
+                        class="chip"
+                        @click="act(p, archived ? 'restore' : 'archive')"
+                    >
+                        {{ archived ? 'Recuperar' : 'Archivar' }}
+                    </button>
+                </div>
+            </article>
+        </template>
+        <form v-else class="space-y-5" @submit.prevent="save">
+            <section class="jf-card space-y-4">
+                <div class="grid gap-3 sm:grid-cols-2">
+                    <label
+                        >Nombre<input
+                            v-model.trim="form.name"
+                            required
+                            maxlength="100"
+                            placeholder="PPL hipertrofia"
+                    /></label>
+                    <label
+                        >Objetivo<input
+                            v-model="form.goal"
+                            maxlength="200"
+                            placeholder="Priorizar brazos"
+                    /></label>
+                    <label
+                        >Inicio opcional<input
+                            v-model="form.starts_on"
+                            type="date"
+                    /></label>
+                    <label
+                        >Fin opcional<input
+                            v-model="form.ends_on"
+                            type="date"
+                            :min="form.starts_on || undefined"
+                    /></label>
+                </div>
+                <p class="text-sm text-muted-foreground">
+                    La activación es manual. Si defines fechas, solo podrás
+                    activar dentro del período.
+                </p>
+                <label
+                    >División<input
+                        v-model="form.split"
+                        required
+                        maxlength="80"
+                        list="splits"
+                /></label>
+                <datalist id="splits">
+                    <option
+                        v-for="key in new Set(
+                            plans.map((p) => p.versions[0].snapshot.split),
+                        )"
+                        :key="key"
+                    >
+                        {{ key }}
+                    </option>
+                </datalist>
+                <p class="text-sm text-muted-foreground">
+                    Cargar una estructura sin ejercicios
+                </p>
+                <div class="flex flex-wrap gap-2">
+                    <button
+                        v-for="(_, key) in presets"
+                        :key="key"
+                        type="button"
+                        class="chip"
+                        @click="preset(String(key))"
+                    >
+                        {{ key }}
+                    </button>
+                </div>
+                <details v-if="library.length">
+                    <summary class="cursor-pointer font-semibold">
+                        Copiar sesión de otra rutina
+                    </summary>
+                    <div class="mt-2 flex flex-wrap gap-2">
+                        <button
+                            v-for="(entry, k) in library"
+                            :key="k"
+                            type="button"
+                            class="chip"
+                            :disabled="form.sessions.length >= 20"
+                            @click="importSession(entry.session)"
+                        >
+                            {{ entry.from }} · {{ entry.session.name }}
+                        </button>
+                    </div>
+                </details>
+                <p v-if="!catalog.length">
+                    Puedes guardar las sesiones vacías o
+                    <Link class="underline" :href="exercises.url()"
+                        >crear ejercicios en el catálogo</Link
+                    >.
+                </p>
+            </section>
+            <section
+                v-for="(s, i) in form.sessions"
+                :key="i"
+                class="jf-card space-y-4"
+            >
+                <div class="flex flex-wrap items-center gap-3">
+                    <h2 class="mr-auto text-lg font-bold">
+                        Sesión {{ i + 1 }}
+                    </h2>
+                    <button
+                        type="button"
+                        :disabled="!i"
+                        aria-label="Subir sesión"
+                        @click="move(form.sessions, i, -1)"
+                    >
+                        ↑
+                    </button>
+                    <button
+                        type="button"
+                        :disabled="i === form.sessions.length - 1"
+                        aria-label="Bajar sesión"
+                        @click="move(form.sessions, i, 1)"
+                    >
+                        ↓
+                    </button>
+                    <button
+                        type="button"
+                        :disabled="form.sessions.length >= 20"
+                        @click="duplicate(s)"
+                    >
+                        Duplicar sesión
+                    </button>
+                    <button
+                        type="button"
+                        :disabled="form.sessions.length === 1"
+                        @click="form.sessions.splice(i, 1)"
+                    >
+                        Quitar sesión
+                    </button>
+                </div>
+                <label
+                    ><input v-model="s.archived" type="checkbox" /> Archivar
+                    esta sesión</label
+                >
+                <div class="grid gap-3 sm:grid-cols-3">
+                    <label
+                        >Nombre de sesión<input
+                            v-model="s.name"
+                            maxlength="80"
+                            required
+                    /></label>
+                    <label
+                        >Duración (min)<input
+                            v-model.number="s.minutes"
+                            type="number"
+                            min="1"
+                            max="1440"
+                    /></label>
+                    <label
+                        >Notas de sesión<input
+                            v-model="s.notes"
+                            maxlength="1000"
+                    /></label>
+                </div>
+                <div
+                    v-for="(r, j) in s.rows"
+                    :key="j"
+                    class="space-y-3 rounded-xl border bg-background p-3"
+                >
+                    <div class="flex items-center gap-4 text-sm">
+                        <strong class="mr-auto">Ejercicio {{ j + 1 }}</strong>
+                        <button
+                            type="button"
+                            :disabled="!j"
+                            aria-label="Subir ejercicio"
+                            @click="move(s.rows, j, -1)"
+                        >
+                            ↑
+                        </button>
+                        <button
+                            type="button"
+                            :disabled="j === s.rows.length - 1"
+                            aria-label="Bajar ejercicio"
+                            @click="move(s.rows, j, 1)"
+                        >
+                            ↓
+                        </button>
+                        <button type="button" @click="s.rows.splice(j, 1)">
+                            Quitar
+                        </button>
+                    </div>
+                    <div class="grid grid-cols-2 gap-3 md:grid-cols-4">
+                        <label class="col-span-2"
+                            >Ejercicio<select
+                                v-model="r.exercise"
+                                required
+                                @change="change(r)"
+                            >
+                                <option disabled :value="null">
+                                    Selecciona un ejercicio
+                                </option>
+                                <option
+                                    v-if="r.exercise && !item(r)"
+                                    disabled
+                                    :value="r.exercise"
+                                >
+                                    {{ r.label }} (archivado)
+                                </option>
+                                <option
+                                    v-for="x in catalog"
+                                    :key="x.id"
+                                    :value="x.id"
+                                >
+                                    {{ x.name }}
+                                </option>
+                            </select></label
+                        >
+                        <label class="col-span-2"
+                            >Variante<select v-model="r.variant">
+                                <option :value="null">Original</option>
+                                <option
+                                    v-for="v in item(r)?.variants"
+                                    :key="v.id"
+                                    :value="v.id"
+                                >
+                                    {{ v.name }}
+                                </option>
+                            </select></label
+                        >
+                        <label
+                            >Series<input
+                                v-model.number="r.sets"
+                                required
+                                type="number"
+                                min="1"
+                                max="30"
+                        /></label>
+                        <template v-if="item(r)?.tracking_mode.includes('reps')"
+                            ><label
+                                >Reps mín.<input
+                                    v-model.number="r.min"
+                                    @change="!r.min && (r.max = null)"
+                                    type="number"
+                                    min="1"
+                                    max="9999" /></label
+                            ><label
+                                >Reps máx.<input
+                                    v-model.number="r.max"
+                                    type="number"
+                                    :min="r.min || 1"
+                                    max="9999"
+                                    :disabled="!r.min" /></label
+                        ></template>
+                        <template
+                            v-if="item(r)?.tracking_mode.includes('weight')"
+                            ><label
+                                >Peso<input
+                                    v-model.number="r.weight"
+                                    type="number"
+                                    min="0"
+                                    step="0.001" /></label
+                            ><label
+                                >Unidad<select v-model="r.unit">
+                                    <option>kg</option>
+                                    <option>lb</option>
+                                </select></label
+                            ></template
+                        >
+                        <label
+                            v-if="item(r)?.tracking_mode.includes('duration')"
+                            >Tiempo (s)<input
+                                v-model.number="r.seconds"
+                                type="number"
+                                min="1"
+                        /></label>
+                        <template
+                            v-if="item(r)?.tracking_mode.includes('distance')"
+                            ><label
+                                >Distancia<input
+                                    v-model.number="r.distance"
+                                    type="number"
+                                    min="0.001"
+                                    step="0.001" /></label
+                            ><label
+                                >Unidad<select v-model="r.distance_unit">
+                                    <option>km</option>
+                                    <option>mi</option>
+                                </select></label
+                            ></template
+                        >
+                        <label
+                            >Descanso (s)<input
+                                v-model.number="r.rest"
+                                type="number"
+                                min="0"
+                        /></label>
+                        <label class="col-span-2"
+                            >Notas<input v-model="r.notes" maxlength="500"
+                        /></label>
+                        <label class="self-center"
+                            ><input v-model="r.optional" type="checkbox" />
+                            Opcional</label
+                        >
+                    </div>
+                </div>
+                <button
+                    type="button"
+                    class="chip"
+                    :disabled="!catalog.length || s.rows.length >= 40"
+                    @click="add(s)"
+                >
+                    + Añadir ejercicio
+                </button>
+            </section>
+            <button
+                type="button"
+                class="chip"
+                :disabled="form.sessions.length >= 20"
+                @click="
+                    form.sessions.push(
+                        session('Sesión ' + (form.sessions.length + 1)),
+                    )
+                "
+            >
+                + Añadir sesión
+            </button>
+            <p v-if="current" class="text-sm">
+                Al guardar se creará otra versión. Las anteriores se
+                conservarán.
+            </p>
+            <p
+                v-for="msg in form.errors"
+                :key="msg"
+                role="alert"
+                class="text-destructive"
+            >
+                {{ msg }}
+            </p>
+            <div class="flex flex-wrap gap-4">
+                <button class="jf-action" :disabled="form.processing">
+                    Guardar rutina</button
+                ><button
+                    type="button"
+                    :disabled="form.processing"
+                    @click="editing = false"
+                >
+                    Cancelar
+                </button>
+            </div>
+        </form>
     </div>
 </template>
+<style scoped>
+button {
+    cursor: pointer;
+    font-weight: 600;
+}
+button:disabled {
+    opacity: 0.4;
+    cursor: default;
+}
+label {
+    display: block;
+    font-size: 0.875rem;
+    min-width: 0;
+}
+input:not([type='checkbox']),
+select {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    background: var(--background);
+    padding: 0.6rem;
+    border: 1px solid var(--border);
+    border-radius: 0.6rem;
+    margin-top: 0.3rem;
+}
+.chip {
+    border: 1px solid var(--border);
+    border-radius: 0.75rem;
+    padding: 0.55rem 0.9rem;
+    font-size: 0.875rem;
+}
+.chip:hover,
+.chip[aria-pressed='true'] {
+    border-color: var(--signal);
+}
+.chip[aria-pressed='true'] {
+    background: var(--lime);
+    color: #141613;
+}
+</style>
