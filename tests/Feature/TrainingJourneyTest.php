@@ -209,6 +209,17 @@ it('A04 compares only the same session in the source version', function (string 
     $this->travel(14)->days();
     $this->post('/workouts', ['slot' => DB::table('scheduled_sessions')->max('id'), 'zone' => 'UTC', 'operation' => (string) Str::uuid()])->assertSessionHasNoErrors();
     $this->get('/workouts/'.DB::table('workout_sessions')->max('id'))->assertInertia(fn (Assert $p) => $p->where('rows.0.sets.0.planned_weight_milli', 60000)->where('rows.0.sets.0.previous', fn ($previous) => data_get($previous, 'actual_weight_milli') === $expected));
+    $latest = DB::table('workout_sessions')->max('id');
+    $this->patchJson('/workouts/'.$latest, journeyOperation('set', 1) + ['set' => DB::table('workout_sets')->max('id'), 'weight' => 110, 'unit' => 'lb', 'distance_unit' => 'km', 'done' => true, 'reps' => 10])->assertOk();
+    $this->patchJson('/workouts/'.$latest, journeyOperation('partial', 2))->assertOk();
+    $this->get('/progress/exercises')->assertInertia(fn (Assert $p) => $p
+        ->has('groups', $expected ? 1 : 2)
+        ->where('groups.0.name', 'Fuerza · '.$name)
+        ->has('groups.0.sessions', $expected ? 2 : 1)
+        ->where('groups.0.records.load.value', $expected ? 52 : 110)
+        ->where('groups.0.records.load.workout', $expected ? $id : $latest)
+        ->where('groups.0.records.reps.value', 10)
+        ->where('groups.0.sessions.'.($expected ? 1 : 0).'.volume', 498.952));
 })->with([['Push A', 52000], ['Push B', null]]);
 
 it('A06 passes the account timezone to monthly progress', function () {
@@ -232,4 +243,34 @@ it('removes an unconfirmed series without changing the weekly execution target',
         ->where('summary.execution.exercises', 1)->where('summary.execution.completedExercises', 0)
         ->where('summary.execution.sets', 2)->where('summary.execution.completedSets', 1));
     $this->get('/calendar')->assertInertia(fn (Assert $p) => $p->where('week.goal', 'Énfasis en brazos')->where('week.ends_on', '2027-01-17'));
+});
+
+it('uses only owned, live, confirmed work sets and separates exercise variants', function () {
+    $exercise = DB::table('exercises')->sole()->id;
+    $this->put('/exercises/'.$exercise, [
+        'name' => 'Press', 'primary' => 1, 'equipment' => [1], 'type' => 'strength',
+        'tracking_mode' => 'weight_reps', 'default_weight_unit' => 'kg', 'variants' => ['Inclinado'],
+    ])->assertSessionHasNoErrors();
+    $variant = DB::table('exercise_variants')->sole()->id;
+    $this->post('/workouts', ['slot' => null] + $this->start)->assertSessionHasNoErrors();
+    $workout = DB::table('workout_sessions')->sole()->id;
+    $url = '/workouts/'.$workout;
+    $this->patchJson($url, journeyOperation('add', 1) + ['exercise' => $exercise, 'variant' => $variant])->assertOk();
+    $row = DB::table('workout_exercises')->sole()->id;
+    $data = ['unit' => 'kg', 'distance_unit' => 'km', 'done' => true, 'reps' => 8];
+    $this->patchJson($url, journeyOperation('set', 2) + ['set' => DB::table('workout_sets')->max('id'), 'weight' => 30] + $data)->assertOk();
+    $this->patchJson($url, journeyOperation('more', 3) + ['row' => $row, 'purpose' => 'warmup'])->assertOk();
+    $this->patchJson($url, journeyOperation('set', 4) + ['set' => DB::table('workout_sets')->max('id'), 'weight' => 100] + $data)->assertOk();
+    $this->patchJson($url, journeyOperation('more', 5) + ['row' => $row])->assertOk();
+    $this->get('/progress/exercises')->assertInertia(fn (Assert $p) => $p->has('groups', 0));
+    $this->patchJson($url, journeyOperation('completed', 6))->assertOk();
+    $selection = $exercise.':'.$variant;
+    $this->get('/progress/exercises?series='.$selection)->assertInertia(fn (Assert $p) => $p
+        ->where('selection', $selection)->where('choices.0.name', 'Press · Inclinado')->where('groups.0.name', 'Sesiones libres')
+        ->where('groups.0.sessions.0.sets', 1)->where('groups.0.records.load.value', 30)->where('groups.0.sessions.0.volume', 240));
+    $this->post('/history/'.$workout, journeyOperation('trash', 7))->assertSessionHasNoErrors();
+    $this->get('/progress/exercises')->assertInertia(fn (Assert $p) => $p->has('groups', 0));
+    $this->post('/history/'.$workout, journeyOperation('restore', 8))->assertSessionHasNoErrors();
+    $this->get('/progress/exercises')->assertInertia(fn (Assert $p) => $p->has('groups', 1));
+    $this->actingAs(User::factory()->create())->get('/progress/exercises?series='.$selection)->assertNotFound();
 });

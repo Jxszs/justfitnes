@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Actions\WorkoutLog;
+use App\Queries\SessionLineage;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -22,32 +23,7 @@ class WorkoutController extends Controller
         return to_route('workouts.show', $id);
     }
 
-    /** @return list<int> */
-    private function comparableTemplates(int $id): array
-    {
-        // Follow only the published source chain, stopping at a rename, move or missing session.
-        $versions = DB::table('session_templates as current_template')
-            ->join('routine_versions as current_version', 'current_version.id', '=', 'current_template.routine_version_id')
-            ->join('routine_versions as v', 'v.routine_id', '=', 'current_version.routine_id')
-            ->join('session_templates as t', 't.routine_version_id', '=', 'v.id')
-            ->where('current_template.id', $id)->whereColumn('t.order_index', 'current_template.order_index')
-            ->whereColumn('v.version_number', '<=', 'current_version.version_number')
-            ->get(['t.id', 't.name', 'v.id as version', 'v.source_version_id'])->keyBy('version');
-        $template = $versions->firstWhere('id', $id);
-        $ids = [$id];
-        while ($template && $template->source_version_id !== null) {
-            $parent = $versions->get($template->source_version_id);
-            if (! $parent || $parent->name !== $template->name || in_array($parent->id, $ids, true)) {
-                break;
-            }
-            $ids[] = (int) $parent->id;
-            $template = $parent;
-        }
-
-        return $ids;
-    }
-
-    public function show(Request $request, int $workout): Response
+    public function show(Request $request, int $workout, SessionLineage $lineage): Response
     {
         $user = $request->user();
         abort_if(! $user, 403);
@@ -60,7 +36,7 @@ class WorkoutController extends Controller
             ->join('workout_exercises as e', 'e.id', '=', 's.workout_exercise_id')
             ->join('workout_sessions as w', 'w.id', '=', 'e.workout_session_id')
             ->where('w.user_id', $user->id)->when($log->session_template_id,
-                fn ($query, $id) => $query->whereIn('w.session_template_id', $this->comparableTemplates($id)),
+                fn ($query, $id) => $query->whereIn('w.session_template_id', $lineage->chains($lineage->templates($user->id))[$id] ?? [$id]),
                 fn ($query) => $query->whereNull('w.session_template_id'))
             ->whereIn('w.status', ['completed', 'partial'])->where('w.finished_at', '<=', $log->started_at)->where('w.started_on_local_date', '<=', $log->started_on_local_date)
             ->where('w.id', '<', $workout)->whereIn('e.exercise_id', $rows->pluck('exercise_id'))

@@ -224,6 +224,33 @@ await test(
                 }
             }
         }
+        await restored.setViewportSize({ width: 390, height: 844 });
+        await restored.goto('/progress');
+        await restored
+            .getByRole('link', { name: 'Rendimiento por ejercicio' })
+            .click();
+        await restored
+            .getByRole('heading', { name: 'Récords personales' })
+            .waitFor();
+        await button(restored, 'Volumen (kg)').click();
+        await restored
+            .locator('[aria-live="polite"]')
+            .getByText('549', { exact: true })
+            .waitFor();
+        assert.ok(
+            await restored.evaluate(
+                () => document.documentElement.scrollWidth <= innerWidth,
+            ),
+        );
+        await restored
+            .getByRole('link', { name: /Ver sesión del/ })
+            .first()
+            .click();
+        await restored.waitForURL(
+            (url) =>
+                url.pathname === '/history' && url.searchParams.has('workout'),
+        );
+
         // Santiago is still in December when a UTC device reaches New Year.
         await restored.goto('/settings/sports');
         await restored.locator('#timezone').selectOption('America/Santiago');

@@ -6,7 +6,8 @@ Aplicación web responsive para planificar y registrar entrenamientos, con segui
 
 ## Estado
 
-- **Última etapa completada:** JF-021 · [Preparación para producción](docs/25-preparacion-produccion.md).
+- **Última etapa completada:** JF-023 · Análisis de rendimiento por ejercicio.
+- **JF-021 completada:** [Preparación para producción](docs/25-preparacion-produccion.md). JF-022 queda aplazada.
 - **Base:** Laravel starter kit (Vue + Inertia + TypeScript) conservado.
 
 ## Stack (base validada)
@@ -173,3 +174,9 @@ La vista mensual usa la fecha real de asistencia. Inicio respeta las semanas gua
 ## Cierre funcional del MVP personal
 
 Quitar una serie pendiente requiere conexión y conserva el objetivo programado. Inicio muestra ejercicios del plan completados y series confirmadas frente al objetivo en sesiones con detalle. Las extras y las asistencias sin detalle se muestran por separado. Calendario muestra el objetivo y la fecha de término del bloque. Desde la última semana se puede abrir la siguiente y planificar otro bloque con la misma rutina, editar sus objetivos en Rutinas o elegir otra. Los ciclos personalizados no semanales quedan para después del MVP.
+
+## JF-023 · Rendimiento por ejercicio
+
+Desde Progreso, abre Rendimiento por ejercicio y selecciona el ejercicio y su variante. La comparación muestra hasta doce entrenamientos por sesión comparable. Usa las series de trabajo confirmadas, excluyendo calentamientos y papelera. Los récords de carga y repeticiones consultan todo el historial y enlazan a su sesión.
+
+Cada grupo conserva la sesión de origen y su posición, el modo de registro, el tipo y alcance de carga y el lado. Las versiones se comparan cuando conservan el nombre y la posición de la sesión a lo largo de su cadena de origen. Las sesiones libres forman grupos propios. La carga de las gráficas se convierte a kg. El récord conserva la unidad registrada. El volumen usa la fórmula de Historial y compara la misma modalidad de carga.

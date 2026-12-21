@@ -8,7 +8,7 @@ import {
     Trophy,
     ChartNoAxesCombined,
 } from '@lucide/vue';
-import { history, dashboard } from '@/routes';
+import { history, dashboard, exercisePerformance } from '@/routes';
 import { useTrainingWeek } from '@/composables/useTrainingWeek';
 const props = defineProps<{
     stats: {
@@ -19,6 +19,7 @@ const props = defineProps<{
             name: string;
             date: string;
             weight: number;
+            workout: number;
             unit: string;
             scope: string;
             load: string;
@@ -70,9 +71,14 @@ const records = computed(() =>
     <div class="mx-auto w-full max-w-5xl space-y-5 p-4 md:p-8">
         <header class="flex flex-wrap items-center justify-between gap-2">
             <h1 class="jf-title text-3xl sm:text-5xl">Progreso</h1>
-            <Link :href="history()" class="jf-link"
-                >Ver historial <ArrowUpRight class="size-4"
-            /></Link>
+            <div class="flex flex-wrap gap-4">
+                <Link :href="exercisePerformance()" class="jf-link"
+                    >Rendimiento por ejercicio <ArrowUpRight class="size-4"
+                /></Link>
+                <Link :href="history()" class="jf-link"
+                    >Ver historial <ArrowUpRight class="size-4"
+                /></Link>
+            </div>
         </header>
         <div class="jf-stats">
             <div><strong>{{ stats.streak }}</strong>Mejor racha en días</div>
@@ -214,7 +220,11 @@ const records = computed(() =>
                 class="flex flex-wrap items-center justify-between gap-3 border-t py-3"
             >
                 <div class="min-w-0 wrap-anywhere">
-                    <strong>{{ r.name }}</strong>
+                    <Link
+                        :href="history({ query: { workout: r.workout } })"
+                        class="jf-link font-bold"
+                        >{{ r.name }}</Link
+                    >
                     <p class="text-xs text-muted-foreground">
                         {{ r.date }} ·
                         {{

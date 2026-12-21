@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Actions\CorrectWorkout;
+use App\Queries\ExercisePerformance;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -74,6 +75,21 @@ class HistoryController extends Controller
         return Inertia::render('Progress', ['stats' => $this->stats($owner, true)]);
     }
 
+    public function exercisePerformance(Request $request, ExercisePerformance $performance): Response
+    {
+        $owner = $request->user()?->id;
+        abort_if(! $owner, 403);
+        $input = $request->validate(['series' => ['sometimes', 'required', 'string', 'regex:/^[1-9]\d{0,18}:(0|[1-9]\d{0,18})$/']]);
+        $choices = $performance->choices($owner);
+        $selection = $input['series'] ?? $choices[0]['id'] ?? null;
+        abort_if($selection !== null && ! in_array($selection, array_column($choices, 'id'), true), 404);
+
+        return Inertia::render('ExercisePerformance', [
+            'choices' => $choices, 'selection' => $selection,
+            'groups' => $selection === null ? [] : $performance->groups($owner, $selection),
+        ]);
+    }
+
     /** @return array<string,mixed> */
     private function stats(int $owner, bool $withMonths = false): array
     {
@@ -81,12 +97,12 @@ class HistoryController extends Controller
             ->join('workout_sessions as w', 'w.id', '=', 'e.workout_session_id')->where('w.user_id', $owner)
             ->whereIn('w.status', ['completed', 'partial'])->whereNull('w.deleted_at')->whereNull('e.deleted_at')->whereNull('s.deleted_at')
             ->where('s.is_completed', true)->where('s.set_purpose', 'work')
-            ->select(['s.actual_weight_milli', 's.actual_weight_unit', 's.actual_load_scope', 's.actual_load_type', 's.side', 's.actual_reps', 'e.exercise_id', 'e.name_snapshot', 'e.exercise_variant_id', 'e.variant_snapshot', 'w.started_on_local_date']);
+            ->select(['s.actual_weight_milli', 's.actual_weight_unit', 's.actual_load_scope', 's.actual_load_type', 's.side', 's.actual_reps', 'e.exercise_id', 'e.name_snapshot', 'e.exercise_variant_id', 'e.variant_snapshot', 'w.started_on_local_date', 'w.id as workout']);
         $best = [];
         $monthly = [];
         $volume = 0;
         $count = 0;
-        foreach ($sets->cursor() as $s) {
+        foreach ($sets->orderByDesc('w.started_on_local_date')->orderByDesc('w.id')->orderBy('s.id')->cursor() as $s) {
             $count++;
             $month = substr($s->started_on_local_date, 0, 7);
             if ($withMonths) {
@@ -104,7 +120,7 @@ class HistoryController extends Controller
             $key = implode(':', [$s->exercise_id, $s->exercise_variant_id, $s->actual_load_type, $s->actual_load_scope, $s->side]);
             if (! isset($best[$key]) || $kg > $best[$key]['kg']) {
                 $best[$key] = ['name' => trim($s->name_snapshot.' '.$s->variant_snapshot), 'kg' => $kg, 'unit' => $s->actual_weight_unit, 'weight' => $s->actual_weight_milli / 1000,
-                    'scope' => $s->actual_load_scope, 'load' => $s->actual_load_type, 'side' => $s->side, 'date' => $s->started_on_local_date];
+                    'scope' => $s->actual_load_scope, 'load' => $s->actual_load_type, 'side' => $s->side, 'date' => $s->started_on_local_date, 'workout' => $s->workout];
             }
         }
         $dates = DB::table('attendance_records')->where('user_id', $owner)->whereNull('deleted_at')->whereIn('attendance_status', ['present', 'present_no_detail'])->distinct()->orderBy('recorded_for_date')->pluck('recorded_for_date');
