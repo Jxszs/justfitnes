@@ -152,3 +152,13 @@ it('keeps the original absence through trash, restore and purge of a recovery', 
     }
     $this->assertDatabaseMissing('attendance_recoveries', ['recovery_workout_session_id' => $id]);
 });
+
+it('updates weekly totals and annual activity after corrections, trash and restore', function () {
+    $this->post($this->url, historyChange('set') + historySetPayload())->assertSessionHasNoErrors();
+    $this->get('/dashboard')->assertInertia(fn (Assert $p) => $p->where('summary.volume', 337)->where('summary.exercises', 1)->where('summary.sets', 1)->where('summary.extraSets', 0)->where('summary.plan.fulfilled', 1)->where('summary.plan.onDate', 1));
+    $this->post($this->url, historyChange('trash', 3))->assertSessionHasNoErrors();
+    $this->get('/dashboard')->assertInertia(fn (Assert $p) => $p->where('summary.sets', 0)->where('summary.visits', 0)->where('summary.plan.fulfilled', 0)->has('recentLogs', 0));
+    $this->get('/calendar')->assertInertia(fn (Assert $p) => $p->has('activity', 0));
+    $this->post($this->url, historyChange('restore', 4))->assertSessionHasNoErrors();
+    $this->get('/calendar')->assertInertia(fn (Assert $p) => $p->where('activity.2027-01-04.sets', 1));
+});

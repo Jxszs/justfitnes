@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Head, Link, usePage } from '@inertiajs/vue3';
+import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import {
     ArrowUpRight,
     ChartNoAxesCombined,
@@ -9,7 +9,7 @@ import {
 import DashboardCard from '@/components/DashboardCard.vue';
 import { useTrainingWeek } from '@/composables/useTrainingWeek';
 import WeeklyOverview from '@/components/WeeklyOverview.vue';
-import { computed, ref, onMounted, onUnmounted } from 'vue';
+import { computed, watch, ref, onMounted, onUnmounted } from 'vue';
 import { history, calendar } from '@/routes';
 import StartWorkout from '@/components/StartWorkout.vue';
 import { show } from '@/routes/workouts';
@@ -20,6 +20,28 @@ type Workout = {
     started_on_local_date: string;
 };
 const props = defineProps<{
+    summary: {
+        start: string;
+        end: string;
+        dates: string[];
+        missed: string[];
+        plan: {
+            total: number;
+            fulfilled: number;
+            onDate: number;
+            recovered: number;
+        };
+        visits: number;
+        completed: number;
+        partial: number;
+        withoutDetail: number;
+        extraSessions: number;
+        sets: number;
+        extraSets: number;
+        exercises: number;
+        extraExercises: number;
+        volume: number;
+    };
     unconfirmed: { id: number; scheduled_date: string }[];
     openLogs: Workout[];
     recentLogs: Workout[];
@@ -87,6 +109,8 @@ const days = computed(() =>
         );
         return {
             ...d,
+            attended: props.summary.dates.includes(d.iso),
+            missed: props.summary.missed.includes(d.iso),
             planned: !!range,
             adapted: range?.week_kind === 'adapted',
             sessions: props.agenda.filter((s) => s.scheduled_date === d.iso)
@@ -103,6 +127,52 @@ const pending = computed(() =>
         (s) => s.scheduled_date < (today.value?.iso ?? ''),
     ),
 );
+const highlights = computed(() => [
+    { label: 'Días activos', value: props.summary.dates.length },
+    { label: 'Asistencias', value: props.summary.visits },
+    { label: 'Series', value: props.summary.sets },
+]);
+const compliance = computed(() => [
+    {
+        label: 'Plan cumplido',
+        value: props.summary.plan.fulfilled,
+        color: 'bg-[var(--signal)]',
+    },
+    {
+        label: 'En fecha original',
+        value: props.summary.plan.onDate,
+        color: 'bg-violet-500',
+    },
+]);
+const details = computed(() => {
+    const s = props.summary;
+    return [
+        {
+            label: 'Completas / parciales',
+            value: s.completed + ' / ' + s.partial,
+        },
+        { label: 'Asistencias sin detalle', value: s.withoutDetail },
+        { label: 'Sesiones extra', value: s.extraSessions },
+        {
+            label: 'Ejercicios realizados',
+            value: s.exercises + ' · ' + s.extraExercises + ' extra',
+        },
+        {
+            label: 'Series de trabajo',
+            value: s.sets + ' · ' + s.extraSets + ' extra',
+        },
+        { label: 'Volumen', value: s.volume.toLocaleString('es-CL') + ' kg' },
+    ];
+});
+function alignWeek() {
+    const zone =
+        page.props.calendarSettings?.timezone ||
+        Intl.DateTimeFormat().resolvedOptions().timeZone;
+    if (props.summary.start !== week.value.days[0].iso)
+        router.reload({ data: { zone } });
+}
+onMounted(alignWeek);
+watch(() => week.value.days[0].iso, alignWeek);
 </script>
 <template>
     <Head title="Inicio" />
@@ -195,8 +265,8 @@ const pending = computed(() =>
                 </h2>
                 <div class="space-y-2">
                     <p
-                        v-for="(s, i) in sessions"
-                        :key="i"
+                        v-for="s in sessions"
+                        :key="s.id"
                         class="text-2xl font-bold wrap-anywhere"
                     >
                         {{ s.scheduled_time?.slice(0, 5) }} {{ s.name }}
@@ -248,10 +318,68 @@ const pending = computed(() =>
                 <div><StartWorkout /></div>
             </section>
             <DashboardCard
-                title="Tu progreso"
-                message="Registra tus entrenamientos para visualizar tu evolución."
+                title="Resumen semanal"
+                :message="summary.start + ' → ' + summary.end"
                 :icon="ChartNoAxesCombined"
-            />
+            >
+                <div class="mt-4 grid grid-cols-3 gap-2">
+                    <div
+                        v-for="item in highlights"
+                        :key="item.label"
+                        class="min-w-0 rounded-xl bg-muted p-2 sm:p-3"
+                    >
+                        <div class="text-xl font-bold tabular-nums">
+                            {{ item.value }}
+                        </div>
+                        <div class="text-xs">{{ item.label }}</div>
+                    </div>
+                </div>
+                <div v-if="summary.plan.total" class="mt-4 space-y-2 text-sm">
+                    <div v-for="metric in compliance" :key="metric.label">
+                        <div class="flex justify-between">
+                            <span>{{ metric.label }}</span
+                            ><strong
+                                >{{ metric.value }} /
+                                {{ summary.plan.total }}</strong
+                            >
+                        </div>
+                        <div
+                            class="mt-1 h-2 overflow-hidden rounded-full bg-muted"
+                        >
+                            <div
+                                class="h-full rounded-full"
+                                :class="metric.color"
+                                :style="{
+                                    width:
+                                        (100 * metric.value) /
+                                            summary.plan.total +
+                                        '%',
+                                }"
+                            ></div>
+                        </div>
+                    </div>
+                    <p class="text-xs text-muted-foreground">
+                        Recuperadas del plan · {{ summary.plan.recovered }}
+                    </p>
+                </div>
+                <p v-else class="mt-4 text-sm text-muted-foreground">
+                    Sin sesiones previstas en el plan original.
+                </p>
+                <dl class="mt-4 divide-y border-t text-sm">
+                    <div
+                        v-for="m in details"
+                        :key="m.label"
+                        class="flex flex-wrap justify-between gap-2 py-2"
+                    >
+                        <dt>{{ m.label }}</dt>
+                        <dd class="font-medium tabular-nums">{{ m.value }}</dd>
+                    </div>
+                </dl>
+                <p class="mt-2 text-xs text-muted-foreground">
+                    Las parciales cuentan como asistencia. El volumen usa series
+                    de trabajo confirmadas con carga externa o lastre.
+                </p>
+            </DashboardCard>
             <DashboardCard
                 title="Últimas sesiones"
                 :message="
@@ -264,7 +392,7 @@ const pending = computed(() =>
                     v-for="log in recentLogs"
                     :key="log.id"
                     class="block border-b py-2 text-sm"
-                    :href="show.url(log.id)"
+                    :href="history({ query: { workout: log.id } })"
                     >{{ log.name }} ·
                     {{ log.status === 'completed' ? 'Completo' : 'Parcial' }} ·
                     {{ log.started_on_local_date }}</Link

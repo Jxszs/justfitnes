@@ -6,6 +6,7 @@ import { save } from '@/routes/planning';
 import AttendancePanel from '@/components/AttendancePanel.vue';
 import type { Attendance, FreeLog } from '@/types/attendance';
 import { show } from '@/routes/workouts';
+import TrainingYear from '@/components/TrainingYear.vue';
 import TrainingMonth from '@/components/TrainingMonth.vue';
 import RescheduleDialog from '@/components/RescheduleDialog.vue';
 const dialog = ref<InstanceType<typeof RescheduleDialog>>();
@@ -72,6 +73,7 @@ type Week = {
 };
 type Entry = { template: number; time: string };
 const props = defineProps<{
+    activity: Record<string, { sessions: number; sets: number }>;
     start: string;
     today: string;
     zone: string;
@@ -273,6 +275,12 @@ const preview = computed(() => {
                 {{ week ? 'Editar semana' : 'Planificar semana' }}
             </button>
         </header>
+        <TrainingYear
+            v-if="!editing"
+            :focus="focus"
+            :activity="activity"
+            @pick="go($event, false, true)"
+        />
         <TrainingMonth
             v-if="!editing"
             :focus="focus"

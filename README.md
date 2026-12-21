@@ -6,8 +6,8 @@ Aplicación web responsive para planificar y registrar entrenamientos, con segui
 
 ## Estado
 
-- **Etapa actual:** JF-014 · Sincronización offline.
-- **Siguiente etapa:** JF-015 · Dashboard con datos reales.
+- **Etapa actual:** JF-015 · Dashboard con datos reales.
+- **Siguiente etapa:** JF-016 · Pruebas integrales.
 - **Base:** Laravel starter kit (Vue + Inertia + TypeScript) conservado.
 
 ## Stack (base validada)
@@ -139,3 +139,9 @@ El navegador guarda la cola en localStorage por cuenta y entrenamiento. Usa un d
 Los cambios independientes se combinan. Si difieren dos ediciones del mismo campo, elige qué valor conservar. Se revisan juntas la carga y su unidad. Si el entrenamiento se cerró en otro dispositivo, descarga la copia y revisa las correcciones en Historial. No se reabre ni se restaura automáticamente. El descarte local elimina solo el borrador de este navegador.
 
 Las pruebas de combinación se ejecutan con `npm run check` (Node 22.6 o posterior con soporte para TypeScript).
+
+## JF-015 · Dashboard con datos reales y actividad anual
+
+Inicio separa días activos, asistencias y ejecución de la semana. Una parcial acredita asistencia. Las recuperaciones acreditan la semana del plan original y marcan actividad en el día real. Las sesiones libres sin recuperación cuentan como extras. Las series de trabajo confirmadas determinan los ejercicios realizados por sesión y el volumen en kg, con la misma conversión que Historial. Los cambios locales pendientes se reflejan tras sincronizarse.
+
+En Calendario cada columna representa una semana de lunes a domingo. El gris indica que no hay asistencia registrada. Los cuatro tonos violetas corresponden a 0–4, 5–9, 10–14 y 15 o más series de trabajo confirmadas. Selecciona un punto para consultar su semana. Puedes usar las flechas del teclado y pulsar Intro. La vista mensual conserva los estados de planificación.

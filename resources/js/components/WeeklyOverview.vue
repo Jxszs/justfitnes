@@ -7,6 +7,8 @@ defineProps<{
         full: string;
         sessions?: number;
         adapted?: boolean;
+        attended?: boolean;
+        missed?: boolean;
     }[];
 }>();
 </script>
@@ -35,12 +37,33 @@ defineProps<{
                 >{{ d.label }}</span
             ><b class="text-xl sm:text-2xl">{{ d.num }}</b
             ><span
-                v-if="d.sessions"
+                v-if="d.attended || d.sessions || d.missed"
                 class="h-1.5 w-4 rounded-full"
-                :class="d.adapted ? 'bg-blue-500' : 'bg-emerald-600'"
+                :class="
+                    d.attended
+                        ? d.adapted
+                            ? 'bg-blue-500'
+                            : 'bg-emerald-600'
+                        : d.missed
+                          ? 'bg-red-500'
+                          : 'bg-zinc-400'
+                "
                 ><span class="sr-only"
-                    >{{ d.sessions }}
-                    {{ d.sessions === 1 ? 'sesión' : 'sesiones' }}</span
+                    >{{
+                        d.attended
+                            ? 'Asistencia'
+                            : d.missed
+                              ? 'Inasistencia'
+                              : 'Programado'
+                    }}
+                    {{ d.sessions || '' }}
+                    {{
+                        !d.sessions
+                            ? ''
+                            : d.sessions === 1
+                              ? 'sesión'
+                              : 'sesiones'
+                    }}</span
                 ></span
             >
         </div>

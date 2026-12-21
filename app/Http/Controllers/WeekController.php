@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Actions\RescheduleSession;
 use App\Actions\ScheduleWeek;
+use App\Queries\TrainingSummary;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -14,19 +15,21 @@ use Inertia\Response;
 
 class WeekController extends Controller
 {
-    public function dashboard(Request $request): Response
+    public function dashboard(Request $request, TrainingSummary $summary): Response
     {
         $user = $request->user();
         abort_if(! $user, 403);
-        // Cover both sides of midnight when the browser supplies the time zone.
-        $today = CarbonImmutable::today($user->preferences->timezone ?? 'UTC');
+        $input = $request->validate(['zone' => 'nullable|timezone']);
+        $today = CarbonImmutable::today($user->preferences->timezone ?? $input['zone'] ?? 'UTC');
+        $first = $today->subDays(($today->dayOfWeekIso - ($user->preferences->week_starts_on ?? 1) + 7) % 7);
         $start = $today->subDays(8)->toDateString();
         $end = $today->addDays(8)->toDateString();
 
         return Inertia::render('Dashboard', [
+            'summary' => $summary->week($user->id, [$first->toDateString(), $first->addDays(6)->toDateString()]),
             'unconfirmed' => DB::table('scheduled_sessions')->where('user_id', $user->id)->whereNull('deleted_at')->whereIn('planning_status', ['planned', 'rescheduled'])->where('scheduled_date', '<', $today->addDay()->toDateString())->orderByDesc('scheduled_date')->get(['id', 'scheduled_date']),
             'openLogs' => DB::table('workout_sessions')->where('user_id', $user->id)->whereNull('deleted_at')->whereIn('status', ['in_progress', 'paused'])->orderByDesc('id')->get(['id', 'name', 'status', 'started_on_local_date']),
-            'recentLogs' => DB::table('workout_sessions')->where('user_id', $user->id)->whereNull('deleted_at')->whereIn('status', ['completed', 'partial'])->orderByDesc('finished_at')->limit(3)->get(['id', 'name', 'status', 'started_on_local_date']),
+            'recentLogs' => DB::table('workout_sessions')->where('user_id', $user->id)->whereNull('deleted_at')->whereIn('status', ['completed', 'partial'])->orderByDesc('started_on_local_date')->orderByDesc('finished_at')->orderByDesc('id')->limit(3)->get(['id', 'name', 'status', 'started_on_local_date']),
             'agenda' => DB::table('scheduled_sessions as s')->leftJoin('session_templates as t', 's.session_template_id', '=', 't.id')
                 ->where('s.user_id', $user->id)->whereNull('s.deleted_at')->whereBetween('s.scheduled_date', [$start, $end])
                 ->orderBy('s.scheduled_date')->orderBy('s.order_index')->get(['s.id', 's.planning_status', 's.scheduled_date', 's.scheduled_time', DB::raw("coalesce(t.name, 'Entrenamiento libre') as name")]),
@@ -35,7 +38,7 @@ class WeekController extends Controller
         ]);
     }
 
-    public function index(Request $request, ScheduleWeek $scheduler): Response
+    public function index(Request $request, ScheduleWeek $scheduler, TrainingSummary $summary): Response
     {
         $user = $request->user();
         abort_if(! $user, 403);
@@ -88,18 +91,10 @@ class WeekController extends Controller
             ->leftJoin('attendance_recoveries as r', 'r.recovery_attendance_record_id', '=', 'a.id')
             ->where('a.user_id', $user->id)->whereNull('a.scheduled_session_id')->whereNull('a.deleted_at')->whereNull('l.deleted_at')
             ->orderByDesc('a.recorded_for_date')->get(['a.id', 'a.workout_session_id', 'a.recorded_for_date', 'l.name', 'l.status', 'r.id as recovery']);
-        $planned = DB::table('scheduled_sessions as s')->leftJoin('attendance_records as a', 'a.scheduled_session_id', '=', 's.id')
-            ->where('s.user_id', $user->id)->whereNull('s.deleted_at')->whereBetween('s.original_scheduled_date', $range)
-            ->whereNotIn('s.session_kind', ['extra', 'recovery'])->get(['s.original_scheduled_date', 'a.recorded_for_date', 'a.attendance_status']);
-        $metrics = [
-            'total' => $planned->count(),
-            'fulfilled' => $planned->whereIn('attendance_status', ['present', 'present_no_detail', 'recovered'])->count(),
-            'onDate' => $planned->filter(fn ($p) => in_array($p->attendance_status, ['present', 'present_no_detail'], true) && $p->recorded_for_date === $p->original_scheduled_date)->count(),
-            'recovered' => $planned->where('attendance_status', 'recovered')->count(),
-        ];
+        $metrics = $summary->plan($user->id, $range);
 
         return Inertia::render('Calendar', [
-            'metrics' => $metrics, 'freeLogs' => $free,
+            'activity' => $summary->year($user->id, $date), 'metrics' => $metrics, 'freeLogs' => $free,
             'future' => $future, 'nextRevision' => $next?->revision, 'events' => $events, 'markers' => $markers, 'focus' => $date->toDateString(),
             'today' => $today, 'zone' => $zone, 'start' => $start->toDateString(), 'week' => $week, 'slots' => $slots,
             'options' => $scheduler->templates($user->id)->values(),

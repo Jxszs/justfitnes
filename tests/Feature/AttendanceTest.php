@@ -169,3 +169,13 @@ it('does not let another account supply a recovery workout', function () {
     $this->actingAs($owner)->post($this->url, attendanceInput('link') + ['record' => $record])->assertNotFound();
     $this->assertDatabaseCount('attendance_recoveries', 0);
 });
+
+it('credits the original plan but only marks attendance on recovery day', function () {
+    $this->travel(1)->days();
+    $this->post($this->url, attendanceInput('absent'))->assertSessionHasNoErrors();
+    $this->post($this->url, attendanceInput('book') + ['destination' => '2027-01-05'])->assertSessionHasNoErrors();
+    $slot = DB::table('scheduled_sessions')->where('is_recovery_slot', true)->value('id');
+    $this->post('/calendar/'.$slot.'/attendance', ['action' => 'present', 'completion' => 'partial', 'zone' => 'UTC', 'date' => '2027-01-05'])->assertSessionHasNoErrors();
+    $this->get('/dashboard')->assertInertia(fn (Assert $p) => $p->where('summary.visits', 1)->where('summary.partial', 1)->where('summary.extraSessions', 0)->where('summary.plan.total', 2)->where('summary.plan.fulfilled', 1)->where('summary.plan.onDate', 0)->where('summary.plan.recovered', 1)->where('summary.missed', ['2027-01-04']));
+    $this->get('/calendar')->assertInertia(fn (Assert $p) => $p->missing('activity.2027-01-04')->where('activity.2027-01-05.sessions', 1));
+});
