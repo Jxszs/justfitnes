@@ -258,6 +258,22 @@ await test(
                 url.pathname === '/history' && url.searchParams.has('workout'),
         );
 
+        await restored.goto('/coaching');
+        assert.match(
+            await restored
+                .getByRole('textbox', { name: 'Mi ID de JustFit' })
+                .inputValue(),
+            /^[0-9A-HJKMNP-TV-Z]{26}$/,
+        );
+        await restored.getByLabel('Tipo de invitación').selectOption('email');
+        await restored
+            .getByLabel('Correo del futuro deportista')
+            .fill('futuro@example.test');
+        await button(restored, 'Crear invitación').click();
+        await restored
+            .getByText('futuro@example.test · Pendiente', { exact: true })
+            .waitFor();
+
         // Santiago is still in December when a UTC device reaches New Year.
         await restored.goto('/settings/sports');
         await restored.locator('#timezone').selectOption('America/Santiago');

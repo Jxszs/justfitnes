@@ -6,7 +6,7 @@ Aplicación web responsive para planificar y registrar entrenamientos, con segui
 
 ## Estado
 
-- **Última etapa completada:** JF-024 · Detección de estancamientos por ejercicio.
+- **Última etapa completada:** JF-025 · [MVP de entrenador](docs/26-mvp-entrenador.md).
 - **JF-021 completada:** [Preparación para producción](docs/25-preparacion-produccion.md). JF-022 queda aplazada.
 - **Base:** Laravel starter kit (Vue + Inertia + TypeScript) conservado.
 

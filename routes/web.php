@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AttendanceController;
+use App\Http\Controllers\CoachingController;
 use App\Http\Controllers\ExerciseController;
 use App\Http\Controllers\HistoryController;
 use App\Http\Controllers\RoutineController;
@@ -16,6 +17,16 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('workouts', [WorkoutController::class, 'start'])->name('workouts.start');
     Route::get('workouts/{workout}', [WorkoutController::class, 'show'])->whereNumber('workout')->name('workouts.show');
     Route::patch('workouts/{workout}', [WorkoutController::class, 'change'])->whereNumber('workout')->middleware('throttle:120,1')->name('workouts.change');
+    Route::prefix('coaching')->name('coaching.')->group(function () {
+        Route::get('/', [CoachingController::class, 'index'])->name('index');
+        Route::post('/invitations', [CoachingController::class, 'invite'])->middleware('throttle:10,1')->name('invite');
+        Route::get('/athletes/{link}', [CoachingController::class, 'athlete'])->whereNumber('link')->name('athlete');
+        Route::patch('/links/{link}', [CoachingController::class, 'consent'])->whereNumber('link')->name('consent');
+        Route::delete('/links/{link}', [CoachingController::class, 'revoke'])->whereNumber('link')->name('revoke');
+        Route::post('/links/{link}/proposals', [CoachingController::class, 'propose'])->whereNumber('link')->middleware('throttle:20,1')->name('propose');
+        Route::patch('/links/{link}/proposals/{proposal}', [CoachingController::class, 'decide'])->whereNumber(['link', 'proposal'])->name('decide');
+    });
+
     Route::get('dashboard', [WeekController::class, 'dashboard'])->name('dashboard');
     Route::get('routines', [RoutineController::class, 'index'])->name('routines');
     Route::post('routines', [RoutineController::class, 'save'])->name('plans.store');
