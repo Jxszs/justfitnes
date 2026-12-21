@@ -122,3 +122,44 @@ it('isolates two accounts even when both submit the same operation identifiers',
     $this->get('/history')->assertInertia(fn (Assert $p) => $p->has('logs', 1)->where('logs.0.id', $other));
     $this->actingAs($this->owner)->get('/history')->assertInertia(fn (Assert $p) => $p->has('logs', 1)->where('logs.0.id', $id));
 });
+
+it('A05 keeps a cancelled recovery available for relinking after trash', function () {
+    $this->travel(1)->days();
+    $data = ['date' => '2027-01-04', 'zone' => 'UTC'];
+    $this->post($this->attendance, $data + ['action' => 'absent'])->assertSessionHasNoErrors();
+    $this->post('/workouts', ['slot' => null] + $this->start)->assertSessionHasNoErrors();
+    $id = DB::table('workout_sessions')->sole()->id;
+    $this->patchJson('/workouts/'.$id, journeyOperation('completed', 1))->assertOk();
+    $record = DB::table('attendance_records')->where('workout_session_id', $id)->sole();
+    $this->post($this->attendance, $data + ['action' => 'link', 'record' => $record->id])->assertSessionHasNoErrors();
+    $this->post('/history/'.$id, journeyOperation('trash', 2))->assertSessionHasNoErrors();
+    $this->post('/history/'.$id, journeyOperation('restore', 3) + ['as_free' => true])->assertSessionHasNoErrors();
+    $this->get('/dashboard')->assertInertia(fn (Assert $p) => $p->where('summary.extraSessions', 1)->where('summary.plan.fulfilled', 0));
+    $this->post($this->attendance, $data + ['action' => 'link', 'record' => $record->id])->assertSessionHasNoErrors();
+    $this->get('/dashboard')->assertInertia(fn (Assert $p) => $p->where('summary.extraSessions', 0)->where('summary.plan.fulfilled', 1));
+});
+
+it('A07 keeps original plan credit when advancing the only appointment of next week', function () {
+    $weeks = DB::table('weekly_plans')->orderBy('id')->get();
+    $source = DB::table('scheduled_sessions')->max('id');
+    $this->post('/calendar/reschedule', ['week' => $weeks[0]->id, 'revision' => $weeks[0]->revision, 'next_revision' => $weeks[1]->revision,
+        'action' => 'advance', 'source' => $source, 'date' => '2027-01-06', 'zone' => 'UTC'])->assertSessionHasNoErrors();
+    $this->travel(2)->days();
+    $this->post('/workouts', ['slot' => $source] + $this->start)->assertSessionHasNoErrors();
+    $this->patchJson('/workouts/'.DB::table('workout_sessions')->sole()->id, journeyOperation('completed', 1))->assertOk();
+    $this->get('/calendar')->assertInertia(fn (Assert $p) => $p->where('metrics.fulfilled', 0)->where('metrics.total', 1)->where('activity.2027-01-06.sessions', 1));
+    $this->get('/calendar?date=2027-01-11')->assertInertia(fn (Assert $p) => $p->where('metrics.fulfilled', 1)->where('metrics.onDate', 0)->where('metrics.total', 1)->has('slots', 0));
+});
+
+it('A08 discards no confirmed data on a rejected late offline save', function () {
+    $this->post('/workouts', $this->start)->assertSessionHasNoErrors();
+    $id = DB::table('workout_sessions')->sole()->id;
+    $data = ['set' => DB::table('workout_sets')->min('id'), 'weight' => '0', 'unit' => 'kg', 'distance_unit' => 'km', 'done' => true, 'reps' => 8];
+    $this->patchJson('/workouts/'.$id, journeyOperation('set', 1) + $data)->assertOk();
+    $this->patchJson('/workouts/'.$id, journeyOperation('completed', 2))->assertOk();
+    $this->patchJson('/workouts/'.$id, journeyOperation('set', 2) + ['weight' => 90] + $data)->assertConflict();
+    $this->get('/progress')->assertInertia(fn (Assert $p) => $p->where('stats.count', 1)->where('stats.volume', 0));
+    $this->assertDatabaseHas('workout_sets', ['id' => $data['set'], 'actual_weight_milli' => 0, 'is_completed' => true]);
+    $this->assertDatabaseHas('workout_sets', ['actual_weight_milli' => null, 'is_completed' => false]);
+    $this->assertDatabaseCount('workout_operations', 2);
+});

@@ -6,7 +6,7 @@ Aplicación web responsive para planificar y registrar entrenamientos, con segui
 
 ## Estado
 
-- **Última etapa completada:** JF-017 · Refinamiento visual.
+- **Última etapa completada:** JF-018 · Auditoría funcional del MVP.
 - **Base:** Laravel starter kit (Vue + Inertia + TypeScript) conservado.
 
 ## Stack (base validada)
@@ -161,3 +161,7 @@ Desde Inicio puedes abrir una fecha de la semana o empezar el entrenamiento del 
 Progreso permite consultar períodos de seis meses y alternar entre días de asistencia, series de trabajo y volumen en kg. Las mejores cargas y los acumulados utilizan los mismos registros que Historial. Los períodos mensuales se calculan según las fechas locales registradas y excluyen la papelera.
 
 El recorrido de Chrome comprueba Inicio, Progreso, Rutinas, Ejercicios, Historial y Calendario a 320, 768 y 1366 píxeles, además del registro offline a 390 píxeles.
+
+## JF-018 · Auditoría funcional del MVP
+
+El [informe de auditoría](docs/23-auditoria-funcional-mvp.md) recoge seis observaciones abiertas y tres pruebas nuevas de recuperación, adelanto y guardado tardío. La prioridad propuesta para JF-019 es corregir la asistencia mensual tras editar la fecha en Historial.
