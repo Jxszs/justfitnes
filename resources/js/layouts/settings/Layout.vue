@@ -8,6 +8,7 @@ import { toUrl } from '@/lib/utils';
 import { edit as editAppearance } from '@/routes/appearance';
 import { edit as editProfile } from '@/routes/profile';
 import { edit as editSecurity } from '@/routes/security';
+import { edit as editSports } from '@/routes/sports';
 import type { NavItem } from '@/types';
 
 const sidebarNavItems: NavItem[] = [
@@ -15,6 +16,7 @@ const sidebarNavItems: NavItem[] = [
         title: 'Perfil',
         href: editProfile(),
     },
+    { title: 'Perfil deportivo', href: editSports() },
     {
         title: 'Seguridad',
         href: editSecurity(),
@@ -36,7 +38,7 @@ const { isCurrentOrParentUrl } = useCurrentUrl();
         />
 
         <div class="flex flex-col lg:flex-row lg:space-x-12">
-            <aside class="w-full max-w-xl lg:w-48">
+            <aside class="w-full max-w-xl lg:w-48 lg:shrink-0">
                 <nav
                     class="flex flex-col space-y-1 space-x-0"
                     aria-label="Configuración"
@@ -61,7 +63,7 @@ const { isCurrentOrParentUrl } = useCurrentUrl();
 
             <Separator class="my-6 lg:hidden" />
 
-            <div class="flex-1 md:max-w-2xl">
+            <div class="min-w-0 flex-1 md:max-w-2xl">
                 <section class="max-w-xl space-y-12">
                     <slot />
                 </section>

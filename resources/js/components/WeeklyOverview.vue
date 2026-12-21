@@ -1,25 +1,7 @@
 <script setup lang="ts">
-import { computed, ref, onMounted, onUnmounted } from 'vue';
-const today = ref(new Date());
-let timer: ReturnType<typeof setInterval>;
-onMounted(() => {
-    timer = setInterval(() => {
-        today.value = new Date();
-    }, 60000);
-});
-onUnmounted(() => clearInterval(timer));
-const week = computed(() =>
-    ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'].map((label, i) => {
-        const date = new Date(today.value);
-        date.setDate(date.getDate() - ((date.getDay() + 6) % 7) + i);
-        return {
-            label,
-            num: date.getDate(),
-            active: date.toDateString() === today.value.toDateString(),
-            full: date.toLocaleDateString('es-CL', { dateStyle: 'full' }),
-        };
-    }),
-);
+defineProps<{
+    days: { label: string; num: number; active: boolean; full: string }[];
+}>();
 </script>
 <template>
     <section
@@ -27,7 +9,7 @@ const week = computed(() =>
         class="grid grid-cols-7 rounded-2xl border bg-card p-1 sm:p-3"
     >
         <div
-            v-for="d in week"
+            v-for="d in days"
             :key="d.label"
             :aria-current="d.active ? 'date' : undefined"
             :title="d.full"

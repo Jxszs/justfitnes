@@ -7,22 +7,26 @@ import {
     Dumbbell,
 } from '@lucide/vue';
 import DashboardCard from '@/components/DashboardCard.vue';
+import { useTrainingWeek } from '@/composables/useTrainingWeek';
 import WeeklyOverview from '@/components/WeeklyOverview.vue';
 import { history, routines } from '@/routes';
 const page = usePage();
+const week = useTrainingWeek();
 </script>
 <template>
     <Head title="Inicio" />
     <div class="mx-auto w-full max-w-7xl space-y-5 p-4 sm:p-6 xl:p-10">
         <header class="flex flex-wrap items-center justify-between gap-2">
             <h1 class="jf-title text-3xl wrap-anywhere sm:text-4xl">
-                Hola, {{ page.props.auth.user.name }}
+                Hola,
+                {{
+                    page.props.calendarSettings?.displayName ??
+                    page.props.auth.user.name
+                }}
             </h1>
-            <span class="text-sm text-muted-foreground">{{
-                new Date().toLocaleDateString('es-CL', { dateStyle: 'full' })
-            }}</span>
+            <span class="text-sm text-muted-foreground">{{ week.date }}</span>
         </header>
-        <WeeklyOverview />
+        <WeeklyOverview :days="week.days" />
         <div class="grid gap-5 lg:grid-cols-[1.3fr_1fr]">
             <section
                 class="jf-card relative isolate flex flex-col justify-between gap-7 overflow-hidden lg:row-span-2"

@@ -75,3 +75,7 @@ npm run check
 ## JF-005 · Interfaz base
 
 Con Herd activo, abre [JustFit](http://justfitnes.test). Usa `npm run dev` durante el desarrollo o `npm run build` para compilar. El inicio muestra la semana actual. Las vistas deportivas son estados vacíos hasta conectar cada módulo. El tema Performance es provisional.
+
+## JF-006 · Perfil deportivo
+
+Ejecuta `php artisan migrate` para crear las tablas de perfil y preferencias. En [Perfil deportivo](http://justfitnes.test/settings/sports) puedes cambiar el saludo, el inicio de semana y la zona horaria. Antes del primer guardado se usa la zona del navegador. Las unidades y la opción de segundos quedan disponibles para los módulos de registro.

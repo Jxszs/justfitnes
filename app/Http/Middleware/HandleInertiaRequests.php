@@ -41,6 +41,19 @@ class HandleInertiaRequests extends Middleware
             'auth' => [
                 'user' => $request->user(),
             ],
+            'calendarSettings' => function () use ($request) {
+                if (! $request->routeIs('dashboard', 'calendar') || ! $request->user()) {
+                    return null;
+                }
+
+                $preferences = $request->user()->preferences()->first();
+
+                return [
+                    'displayName' => $request->user()->sportsProfile()->value('display_name'),
+                    'timezone' => $preferences?->getAttribute('timezone'),
+                    'firstDay' => $preferences?->getAttribute('week_starts_on') ?? 1,
+                ];
+            },
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
         ];
     }
