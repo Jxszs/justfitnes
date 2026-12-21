@@ -6,8 +6,8 @@ Aplicación web responsive para planificar y registrar entrenamientos, con segui
 
 ## Estado
 
-- **Etapa actual:** JF-010 · Calendario y reprogramación.
-- **Siguiente etapa:** JF-011 · Registro y guardado progresivo.
+- **Etapa actual:** JF-011 · Registro y guardado progresivo.
+- **Siguiente etapa:** JF-012 · Asistencia y recuperación.
 - **Base:** Laravel starter kit (Vue + Inertia + TypeScript) conservado.
 
 ## Stack (base validada)
@@ -107,3 +107,11 @@ Ejecuta `php artisan migrate`. En [Calendario](http://justfitnes.test/calendar),
 En una semana guardada, usa Reprogramar para mover una sesión pendiente a un descanso o intercambiarla con otra sesión de esa semana. Elige una si hay varias. Al mover a descanso se conserva la hora de origen. En un intercambio se conservan los horarios de las fechas. Cambios de agenda muestra los movimientos sin reemplazar los objetivos originales.
 
 En un descanso puedes programar una sesión libre, una plantilla guardada o una sesión ordinaria de la semana siguiente. Extra crea una copia independiente y conserva la cita futura. Adelanto traslada la sesión y libera su fecha. Los cambios de agenda no registran entrenamientos realizados.
+
+## JF-011 · Registro y guardado progresivo
+
+Ejecuta `php artisan migrate` y compila con `npm run build`. Desde Inicio puedes registrar una sesión libre, iniciar las citas de hoy o retomar un entrenamiento pendiente. Calendario también permite abrir las sesiones programadas. La pausa no caduca. Dejar pendiente pausa el reloj. Completo y parcial conservan solo las series confirmadas como realizadas. Descartar libera la cita.
+
+Cada edición de serie se guarda primero en el navegador. La aplicación reintenta el envío mientras el registro está abierto y lo recupera al reabrirlo en la misma cuenta, dispositivo y dirección web. Espera la confirmación del servidor antes de cambiar de dispositivo. Si hay un conflicto, descarga las operaciones pendientes antes de recargar. No borres los datos del navegador mientras haya cambios sin enviar.
+
+Para abrir la aplicación, iniciar una sesión o confirmar cambios de estructura se necesita conexión. La sincronización offline completa y la combinación de conflictos quedan para JF-014. La asistencia se gestiona por separado en JF-012.

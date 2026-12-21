@@ -24,9 +24,11 @@ class WeekController extends Controller
         $end = $today->addDays(8)->toDateString();
 
         return Inertia::render('Dashboard', [
+            'openLogs' => DB::table('workout_sessions')->where('user_id', $user->id)->whereNull('deleted_at')->whereIn('status', ['in_progress', 'paused'])->orderByDesc('id')->get(['id', 'name', 'status', 'started_on_local_date']),
+            'recentLogs' => DB::table('workout_sessions')->where('user_id', $user->id)->whereNull('deleted_at')->whereIn('status', ['completed', 'partial'])->orderByDesc('finished_at')->limit(3)->get(['id', 'name', 'status', 'started_on_local_date']),
             'agenda' => DB::table('scheduled_sessions as s')->leftJoin('session_templates as t', 's.session_template_id', '=', 't.id')
                 ->where('s.user_id', $user->id)->whereNull('s.deleted_at')->whereBetween('s.scheduled_date', [$start, $end])
-                ->orderBy('s.scheduled_date')->orderBy('s.order_index')->get(['s.scheduled_date', 's.scheduled_time', DB::raw("coalesce(t.name, 'Entrenamiento libre') as name")]),
+                ->orderBy('s.scheduled_date')->orderBy('s.order_index')->get(['s.id', 's.planning_status', 's.scheduled_date', 's.scheduled_time', DB::raw("coalesce(t.name, 'Entrenamiento libre') as name")]),
             'ranges' => DB::table('weekly_plans')->where('user_id', $user->id)->whereNull('deleted_at')
                 ->where('week_start_date', '<=', $end)->where('week_end_date', '>=', $start)->get(['week_start_date', 'week_end_date', 'week_kind']),
         ]);

@@ -3,6 +3,7 @@ import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
 import { computed, ref, onMounted } from 'vue';
 import { calendar, routines } from '@/routes';
 import { save } from '@/routes/planning';
+import StartWorkout from '@/components/StartWorkout.vue';
 import TrainingMonth from '@/components/TrainingMonth.vue';
 import RescheduleDialog from '@/components/RescheduleDialog.vue';
 const dialog = ref<InstanceType<typeof RescheduleDialog>>();
@@ -492,6 +493,18 @@ const preview = computed(() => {
                                 }}
                             </p>
                         </details>
+                        <StartWorkout
+                            v-if="
+                                date === today ||
+                                [
+                                    'in_progress',
+                                    'completed',
+                                    'partial',
+                                ].includes(slot.planning_status)
+                            "
+                            :slot="slot.id"
+                            :status="slot.planning_status"
+                        />
                         <button
                             v-if="
                                 week &&

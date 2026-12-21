@@ -3,12 +3,16 @@
 use App\Http\Controllers\ExerciseController;
 use App\Http\Controllers\RoutineController;
 use App\Http\Controllers\WeekController;
+use App\Http\Controllers\WorkoutController;
 use Illuminate\Support\Facades\Route;
 use Laravel\Fortify\Features;
 
 Route::inertia('/', 'Welcome', ['canRegister' => Features::enabled(Features::registration())])->name('home');
 
 Route::middleware(['auth', 'verified'])->group(function () {
+    Route::post('workouts', [WorkoutController::class, 'start'])->name('workouts.start');
+    Route::get('workouts/{workout}', [WorkoutController::class, 'show'])->whereNumber('workout')->name('workouts.show');
+    Route::patch('workouts/{workout}', [WorkoutController::class, 'change'])->whereNumber('workout')->name('workouts.change');
     Route::get('dashboard', [WeekController::class, 'dashboard'])->name('dashboard');
     Route::get('routines', [RoutineController::class, 'index'])->name('routines');
     Route::post('routines', [RoutineController::class, 'save'])->name('plans.store');
