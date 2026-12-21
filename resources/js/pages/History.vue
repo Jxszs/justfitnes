@@ -41,7 +41,7 @@ const props = defineProps<{
     };
 }>();
 const editor = ref<InstanceType<typeof HistoryEditor>>();
-const tabs = ['Entrenamientos', 'Asistencia sin registro', 'Papelera'];
+const tabs = ['Entrenamientos', 'Asistencia', 'Papelera'];
 const tab = ref(0),
     search = ref(''),
     from = ref(''),
@@ -94,9 +94,7 @@ const format = (date: string) =>
             >
         </header>
         <template v-if="!detail && !chosen">
-            <div
-                class="grid grid-cols-3 gap-2 rounded-xl border bg-card p-4 text-sm"
-            >
+            <div class="jf-stats">
                 <div>
                     <strong class="block text-xl">{{ stats.count }}</strong
                     >Series de trabajo
@@ -149,7 +147,7 @@ const format = (date: string) =>
                 <button
                     v-for="(label, i) in tabs"
                     :key="label"
-                    class="pill"
+                    class="pill flex-auto px-2! text-xs! sm:flex-none sm:text-sm!"
                     :aria-pressed="tab === i"
                     @click="
                         tab = i;
@@ -159,8 +157,8 @@ const format = (date: string) =>
                     {{ label }}
                 </button>
             </nav>
-            <div class="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-                <label
+            <div class="grid grid-cols-2 gap-2 lg:grid-cols-4">
+                <label class="col-span-2 lg:col-span-1"
                     >Buscar<input
                         v-model="search"
                         type="search"
@@ -168,7 +166,7 @@ const format = (date: string) =>
                 /></label>
                 <label>Desde<input v-model="from" type="date" /></label
                 ><label>Hasta<input v-model="to" type="date" /></label>
-                <label v-if="tab !== 1"
+                <label class="col-span-2 lg:col-span-1" v-if="tab !== 1"
                     >Resultado<select v-model="status">
                         <option value="">Todos</option>
                         <option value="completed">Completo</option>

@@ -6,8 +6,7 @@ Aplicación web responsive para planificar y registrar entrenamientos, con segui
 
 ## Estado
 
-- **Etapa actual:** JF-016 · Pruebas integrales.
-- **Siguiente etapa:** JF-017 · Refinamiento visual.
+- **Última etapa completada:** JF-017 · Refinamiento visual.
 - **Base:** Laravel starter kit (Vue + Inertia + TypeScript) conservado.
 
 ## Stack (base validada)
@@ -154,3 +153,11 @@ Ejecuta `npm install` y `npm run build` antes de `composer ci:check`. El mismo f
 - `npm run test:browser` inicia Laravel en una dirección local temporal con datos ficticios. Dos contextos de Chrome simulan dispositivos distintos. El recorrido comprueba cambios concurrentes, desconexión, cierre de pestaña, recuperación y coherencia del volumen. Verifica las 366 fechas de 2028 y la navegación del calendario a 390 y 1366 píxeles de ancho.
 
 Las pruebas de Laravel usan SQLite en memoria. El navegador usa una base temporal independiente que se elimina al terminar. El recorrido utiliza la última compilación, incluso si Vite está en ejecución.
+
+## JF-017 · Refinamiento visual
+
+Desde Inicio puedes abrir una fecha de la semana o empezar el entrenamiento del día. El indicador circular representa las sesiones cumplidas del plan original. Si no hay sesiones previstas, muestra los días activos de la semana.
+
+Progreso permite consultar períodos de seis meses y alternar entre días de asistencia, series de trabajo y volumen en kg. Las mejores cargas y los acumulados utilizan los mismos registros que Historial. Los períodos mensuales se calculan según las fechas locales registradas y excluyen la papelera.
+
+El recorrido de Chrome comprueba Inicio, Progreso, Rutinas, Ejercicios, Historial y Calendario a 320, 768 y 1366 píxeles, además del registro offline a 390 píxeles.

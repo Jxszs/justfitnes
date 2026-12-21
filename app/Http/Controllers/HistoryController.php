@@ -66,8 +66,16 @@ class HistoryController extends Controller
         ]);
     }
 
+    public function progress(Request $request): Response
+    {
+        $owner = $request->user()?->id;
+        abort_if(! $owner, 403);
+
+        return Inertia::render('Progress', ['stats' => $this->stats($owner, true)]);
+    }
+
     /** @return array<string,mixed> */
-    private function stats(int $owner): array
+    private function stats(int $owner, bool $withMonths = false): array
     {
         $sets = DB::table('workout_sets as s')->join('workout_exercises as e', 'e.id', '=', 's.workout_exercise_id')
             ->join('workout_sessions as w', 'w.id', '=', 'e.workout_session_id')->where('w.user_id', $owner)
@@ -75,15 +83,24 @@ class HistoryController extends Controller
             ->where('s.is_completed', true)->where('s.set_purpose', 'work')
             ->select(['s.actual_weight_milli', 's.actual_weight_unit', 's.actual_load_scope', 's.actual_load_type', 's.side', 's.actual_reps', 'e.exercise_id', 'e.name_snapshot', 'e.exercise_variant_id', 'e.variant_snapshot', 'w.started_on_local_date']);
         $best = [];
+        $monthly = [];
         $volume = 0;
         $count = 0;
         foreach ($sets->cursor() as $s) {
             $count++;
+            $month = substr($s->started_on_local_date, 0, 7);
+            if ($withMonths) {
+                $monthly[$month]['sets'] = ($monthly[$month]['sets'] ?? 0) + 1;
+            }
             if (! $s->actual_weight_milli || ! in_array($s->actual_load_type, ['external', 'added'], true)) {
                 continue;
             }
             $kg = $s->actual_weight_milli / 1000 * ($s->actual_weight_unit === 'lb' ? 0.45359237 : 1);
-            $volume += $kg * ($s->actual_reps ?? 0);
+            $work = $kg * ($s->actual_reps ?? 0);
+            $volume += $work;
+            if ($withMonths) {
+                $monthly[$month]['volume'] = ($monthly[$month]['volume'] ?? 0) + $work;
+            }
             $key = implode(':', [$s->exercise_id, $s->exercise_variant_id, $s->actual_load_type, $s->actual_load_scope, $s->side]);
             if (! isset($best[$key]) || $kg > $best[$key]['kg']) {
                 $best[$key] = ['name' => trim($s->name_snapshot.' '.$s->variant_snapshot), 'kg' => $kg, 'unit' => $s->actual_weight_unit, 'weight' => $s->actual_weight_milli / 1000,
@@ -95,12 +112,24 @@ class HistoryController extends Controller
         $streak = 0;
         $longest = 0;
         foreach ($dates as $date) {
+            if ($withMonths) {
+                $month = substr($date, 0, 7);
+                $monthly[$month]['days'] = ($monthly[$month]['days'] ?? 0) + 1;
+            }
             $streak = $last === $date ? $streak + 1 : 1;
             $longest = max($longest, $streak);
             $last = CarbonImmutable::parse($date)->addDay()->toDateString();
         }
 
-        return ['volume' => round($volume, 3), 'records' => array_values($best), 'count' => $count, 'streak' => $longest];
+        $stats = ['volume' => round($volume, 3), 'records' => array_values($best), 'count' => $count, 'streak' => $longest];
+        if ($withMonths) {
+            foreach ($monthly as $key => $totals) {
+                $monthly[$key]['volume'] = round($totals['volume'] ?? 0, 3);
+            }
+            $stats['monthly'] = $monthly;
+        }
+
+        return $stats;
     }
 
     public function change(Request $request, int $entry, CorrectWorkout $service): RedirectResponse

@@ -162,3 +162,13 @@ it('updates weekly totals and annual activity after corrections, trash and resto
     $this->post($this->url, historyChange('restore', 4))->assertSessionHasNoErrors();
     $this->get('/calendar')->assertInertia(fn (Assert $p) => $p->where('activity.2027-01-04.sets', 1));
 });
+
+it('charts actual activity by month and removes trashed or foreign sessions', function () {
+    $this->get('/progress')->assertInertia(fn (Assert $p) => $p->where('stats.monthly.2027-01.days', 1)->missing('stats.monthly.2027-01.sets'));
+    $this->post($this->url, historyChange('set') + historySetPayload())->assertSessionHasNoErrors();
+    $this->get('/progress')->assertInertia(fn (Assert $p) => $p->where('stats.monthly.2027-01.sets', 1)->where('stats.monthly.2027-01.volume', 337)->where('stats.records.0.weight', 42.125));
+    $owner = auth()->user();
+    $this->actingAs(User::factory()->create())->get('/progress')->assertInertia(fn (Assert $p) => $p->has('stats.monthly', 0)->has('stats.records', 0));
+    $this->actingAs($owner)->post($this->url, historyChange('trash', 3))->assertSessionHasNoErrors();
+    $this->get('/progress')->assertInertia(fn (Assert $p) => $p->has('stats.monthly', 0)->where('stats.volume', 0));
+});

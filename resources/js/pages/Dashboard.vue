@@ -6,11 +6,11 @@ import {
     History,
     Dumbbell,
 } from '@lucide/vue';
-import DashboardCard from '@/components/DashboardCard.vue';
+
 import { useTrainingWeek } from '@/composables/useTrainingWeek';
 import WeeklyOverview from '@/components/WeeklyOverview.vue';
 import { computed, watch, ref, onMounted, onUnmounted } from 'vue';
-import { history, calendar } from '@/routes';
+import { history, calendar, progress } from '@/routes';
 import StartWorkout from '@/components/StartWorkout.vue';
 import { show } from '@/routes/workouts';
 type Workout = {
@@ -132,18 +132,24 @@ const highlights = computed(() => [
     { label: 'Asistencias', value: props.summary.visits },
     { label: 'Series', value: props.summary.sets },
 ]);
-const compliance = computed(() => [
-    {
-        label: 'Plan cumplido',
-        value: props.summary.plan.fulfilled,
-        color: 'bg-[var(--signal)]',
-    },
-    {
-        label: 'En fecha original',
-        value: props.summary.plan.onDate,
-        color: 'bg-violet-500',
-    },
-]);
+const zone =
+    page.props.calendarSettings?.timezone ||
+    Intl.DateTimeFormat().resolvedOptions().timeZone;
+const percent = computed(() =>
+    props.summary.plan.total
+        ? Math.round(
+              (100 * props.summary.plan.fulfilled) / props.summary.plan.total,
+          )
+        : 0,
+);
+function formatDay(date: string) {
+    return new Date(date + 'T12:00:00Z').toLocaleDateString('es-CL', {
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+        timeZone: 'UTC',
+    });
+}
 const details = computed(() => {
     const s = props.summary;
     return [
@@ -165,9 +171,6 @@ const details = computed(() => {
     ];
 });
 function alignWeek() {
-    const zone =
-        page.props.calendarSettings?.timezone ||
-        Intl.DateTimeFormat().resolvedOptions().timeZone;
     if (props.summary.start !== week.value.days[0].iso)
         router.reload({ data: { zone } });
 }
@@ -202,9 +205,12 @@ watch(() => week.value.days[0].iso, alignWeek);
                     page.props.auth.user.name
                 }}
             </h1>
-            <span class="text-sm text-muted-foreground">{{ week.date }}</span>
+            <span
+                class="text-sm text-muted-foreground first-letter:uppercase"
+                >{{ week.date }}</span
+            >
         </header>
-        <WeeklyOverview :days="days" />
+        <WeeklyOverview :zone="zone" :days="days" />
         <section v-if="pending.length" class="jf-card space-y-3">
             <h2 class="font-bold">¿Entrenaste en estas fechas?</h2>
             <p class="text-sm text-muted-foreground">
@@ -253,23 +259,33 @@ watch(() => week.value.days[0].iso, alignWeek);
                 ><strong>Retomar →</strong></Link
             >
         </section>
-        <div class="grid gap-5 lg:grid-cols-[1.3fr_1fr]">
+        <div
+            class="grid grid-cols-1 gap-5 min-[1150px]:grid-cols-[1.16fr_1fr] min-[1150px]:grid-rows-[1fr_auto]"
+        >
             <section
-                class="jf-card relative isolate flex flex-col justify-between gap-7 overflow-hidden lg:row-span-2"
+                class="jf-card jf-today relative isolate flex min-h-64 flex-col justify-between gap-6 overflow-hidden"
             >
-                <div class="jf-stripes absolute inset-0 -z-10"></div>
+                <img
+                    src="/training.svg"
+                    alt=""
+                    class="pointer-events-none absolute top-1/2 right-0 -z-10 w-[47%] max-w-[330px] -translate-y-1/2"
+                />
                 <h2
-                    class="jf-title flex items-center gap-3 text-lg text-[var(--signal)]"
+                    class="flex items-center gap-2 text-xs font-bold tracking-widest text-[var(--lime)] uppercase"
                 >
-                    <Dumbbell />Entrenamiento de hoy
+                    <Dumbbell class="size-5" />Entrenamiento de hoy
                 </h2>
-                <div class="space-y-2">
-                    <p
-                        v-for="s in sessions"
-                        :key="s.id"
-                        class="text-2xl font-bold wrap-anywhere"
-                    >
-                        {{ s.scheduled_time?.slice(0, 5) }} {{ s.name }}
+                <div class="w-[56%] space-y-3">
+                    <div v-for="s in sessions" :key="s.id" class="space-y-2">
+                        <p
+                            v-if="s.scheduled_time"
+                            class="font-semibold text-zinc-300 tabular-nums"
+                        >
+                            {{ s.scheduled_time.slice(0, 5) }}
+                        </p>
+                        <h3 class="jf-title text-2xl wrap-anywhere sm:text-4xl">
+                            {{ s.name }}
+                        </h3>
                         <span
                             v-if="
                                 ['missed', 'recovered', 'attended'].includes(
@@ -284,123 +300,191 @@ watch(() => week.value.days[0].iso, alignWeek);
                                       ? 'Inasistencia'
                                       : 'Recuperada'
                             }}</span
-                        ><StartWorkout
+                        >
+                        <StartWorkout
                             v-else
+                            class="jf-launch"
                             :slot="s.id"
                             :status="s.planning_status"
                         />
-                    </p>
-                    <p v-if="!sessions.length" class="text-2xl font-bold">
-                        {{
-                            today?.planned
-                                ? 'Día de descanso'
-                                : 'Todavía no tienes un entrenamiento programado.'
-                        }}
-                    </p>
-                </div>
-                <Link
-                    :href="
-                        calendar({
-                            query: {
-                                date: today?.iso,
-                                zone:
-                                    page.props.calendarSettings?.timezone ||
-                                    Intl.DateTimeFormat().resolvedOptions()
-                                        .timeZone,
-                            },
-                        })
-                    "
-                    class="jf-action sm:self-start"
-                >
-                    {{ today?.planned ? 'Ver semana' : 'Planificar semana' }}
-                    <ArrowUpRight class="size-5"
-                /></Link>
-                <div><StartWorkout /></div>
-            </section>
-            <DashboardCard
-                title="Resumen semanal"
-                :message="summary.start + ' → ' + summary.end"
-                :icon="ChartNoAxesCombined"
-            >
-                <div class="mt-4 grid grid-cols-3 gap-2">
-                    <div
-                        v-for="item in highlights"
-                        :key="item.label"
-                        class="min-w-0 rounded-xl bg-muted p-2 sm:p-3"
+                    </div>
+                    <template v-if="!sessions.length"
+                        ><p class="jf-title text-3xl sm:text-4xl">
+                            {{
+                                today?.planned ? 'Día de descanso' : 'Día libre'
+                            }}
+                        </p>
+                        <p class="text-sm text-zinc-300">
+                            {{
+                                today?.planned
+                                    ? 'Tu plan reserva hoy para descansar.'
+                                    : 'Sin sesiones programadas para hoy.'
+                            }}
+                        </p></template
                     >
-                        <div class="text-xl font-bold tabular-nums">
-                            {{ item.value }}
-                        </div>
-                        <div class="text-xs">{{ item.label }}</div>
-                    </div>
                 </div>
-                <div v-if="summary.plan.total" class="mt-4 space-y-2 text-sm">
-                    <div v-for="metric in compliance" :key="metric.label">
-                        <div class="flex justify-between">
-                            <span>{{ metric.label }}</span
-                            ><strong
-                                >{{ metric.value }} /
-                                {{ summary.plan.total }}</strong
-                            >
-                        </div>
-                        <div
-                            class="mt-1 h-2 overflow-hidden rounded-full bg-muted"
+                <div class="flex flex-wrap items-center gap-2">
+                    <Link
+                        :href="calendar({ query: { date: today?.iso, zone } })"
+                        :class="sessions.length ? 'jf-secondary' : 'jf-action'"
+                        >{{ today?.planned ? 'Ver semana' : 'Planificar semana'
+                        }}<ArrowUpRight class="size-4"
+                    /></Link>
+                    <StartWorkout class="jf-secondary" />
+                </div>
+            </section>
+
+            <section
+                class="jf-card min-w-0 min-[1150px]:col-start-2 min-[1150px]:row-span-2 min-[1150px]:row-start-1"
+            >
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <h2 class="flex items-center gap-2 text-xl font-bold">
+                        <ChartNoAxesCombined
+                            class="size-5 text-[var(--signal)]"
+                        />Resumen semanal
+                    </h2>
+                    <Link :href="progress()" class="jf-link"
+                        >Progreso <ArrowUpRight class="size-4"
+                    /></Link>
+                </div>
+                <div class="my-5 flex items-center gap-4 sm:gap-7">
+                    <div
+                        class="relative grid size-24 shrink-0 place-items-center sm:size-28"
+                    >
+                        <svg
+                            aria-hidden="true"
+                            viewBox="0 0 100 100"
+                            class="absolute inset-0 -rotate-90 fill-none stroke-[8]"
                         >
-                            <div
-                                class="h-full rounded-full"
-                                :class="metric.color"
-                                :style="{
-                                    width:
-                                        (100 * metric.value) /
-                                            summary.plan.total +
-                                        '%',
-                                }"
-                            ></div>
-                        </div>
+                            <circle
+                                cx="50"
+                                cy="50"
+                                r="43"
+                                class="stroke-muted"
+                            />
+                            <circle
+                                v-if="
+                                    summary.plan.fulfilled ||
+                                    (!summary.plan.total &&
+                                        summary.dates.length)
+                                "
+                                cx="50"
+                                cy="50"
+                                r="43"
+                                pathLength="100"
+                                :stroke-dasharray="
+                                    (summary.plan.total
+                                        ? percent
+                                        : (summary.dates.length * 100) / 7) +
+                                    ' 100'
+                                "
+                                stroke-linecap="round"
+                                stroke="var(--signal)"
+                            />
+                        </svg>
+                        <strong class="text-2xl tracking-tight tabular-nums">{{
+                            summary.plan.total
+                                ? percent + '%'
+                                : summary.dates.length + '/7'
+                        }}</strong>
                     </div>
-                    <p class="text-xs text-muted-foreground">
-                        Recuperadas del plan · {{ summary.plan.recovered }}
-                    </p>
+                    <div class="flex-1 space-y-2 text-sm">
+                        <p class="font-bold">
+                            {{
+                                summary.plan.total
+                                    ? 'Plan cumplido'
+                                    : 'Días activos'
+                            }}
+                        </p>
+                        <template v-if="summary.plan.total">
+                            <p class="text-muted-foreground">
+                                {{ summary.plan.fulfilled }} de
+                                {{ summary.plan.total }} sesiones
+                            </p>
+                            <p>En fecha original · {{ summary.plan.onDate }}</p>
+                            <p>Recuperadas · {{ summary.plan.recovered }}</p>
+                        </template>
+                        <p v-else class="text-muted-foreground">
+                            Días con asistencia esta semana. Aún no tienes un
+                            plan semanal.
+                        </p>
+                    </div>
                 </div>
-                <p v-else class="mt-4 text-sm text-muted-foreground">
-                    Sin sesiones previstas en el plan original.
-                </p>
-                <dl class="mt-4 divide-y border-t text-sm">
+                <div class="jf-stats">
+                    <div v-for="item in highlights" :key="item.label">
+                        <strong>{{ item.value }}</strong>{{ item.label }}
+                    </div>
+                </div>
+                <dl class="mt-4 divide-y text-sm">
                     <div
                         v-for="m in details"
                         :key="m.label"
                         class="flex flex-wrap justify-between gap-2 py-2"
                     >
-                        <dt>{{ m.label }}</dt>
-                        <dd class="font-medium tabular-nums">{{ m.value }}</dd>
+                        <dt class="text-muted-foreground">{{ m.label }}</dt>
+                        <dd class="font-semibold tabular-nums">
+                            {{ m.value }}
+                        </dd>
                     </div>
                 </dl>
-                <p class="mt-2 text-xs text-muted-foreground">
-                    Las parciales cuentan como asistencia. El volumen usa series
-                    de trabajo confirmadas con carga externa o lastre.
+                <details
+                    class="mt-3 text-xs leading-relaxed text-muted-foreground"
+                >
+                    <summary>Cómo se calcula</summary>
+                    <p class="mt-2">
+                        Las parciales cuentan como asistencia. El volumen usa
+                        series de trabajo confirmadas con carga externa o
+                        lastre.
+                    </p>
+                </details>
+            </section>
+            <section class="jf-card min-w-0">
+                <div
+                    class="mb-3 flex flex-wrap items-center justify-between gap-2"
+                >
+                    <h2 class="flex items-center gap-2 text-xl font-bold">
+                        <History class="size-5 text-[var(--signal)]" />Últimas
+                        sesiones
+                    </h2>
+                    <Link :href="history()" class="jf-link"
+                        >Historial <ArrowUpRight class="size-4"
+                    /></Link>
+                </div>
+                <p
+                    v-if="!recentLogs.length"
+                    class="py-3 text-sm text-muted-foreground"
+                >
+                    Aquí podrás revisar tus entrenamientos cuando termines la
+                    primera sesión.
                 </p>
-            </DashboardCard>
-            <DashboardCard
-                title="Últimas sesiones"
-                :message="
-                    recentLogs.length
-                        ? 'Abre una sesión para revisar tus series.'
-                        : 'Aún no has registrado entrenamientos.'
-                "
-                :icon="History"
-                ><Link
+                <Link
                     v-for="log in recentLogs"
                     :key="log.id"
-                    class="block border-b py-2 text-sm"
+                    class="flex items-center gap-3 border-t py-3 text-sm hover:text-[var(--signal)]"
                     :href="history({ query: { workout: log.id } })"
-                    >{{ log.name }} ·
-                    {{ log.status === 'completed' ? 'Completo' : 'Parcial' }} ·
-                    {{ log.started_on_local_date }}</Link
-                ><Link
-                    :href="history()"
-                    class="mt-3 inline-flex min-h-11 items-center gap-1 text-sm font-bold text-[var(--signal)]"
-                    >Ver historial <ArrowUpRight class="size-4" /></Link
-            ></DashboardCard>
+                >
+                    <span class="min-w-0 flex-1"
+                        ><strong class="block wrap-anywhere">{{
+                            log.name
+                        }}</strong
+                        ><span class="text-xs text-muted-foreground">{{
+                            formatDay(log.started_on_local_date)
+                        }}</span></span
+                    >
+                    <span
+                        class="rounded-full bg-muted px-2.5 py-1 text-xs font-semibold"
+                        :class="
+                            log.status === 'completed'
+                                ? 'text-[var(--signal)]'
+                                : 'text-violet-700 dark:text-violet-300'
+                        "
+                        >{{
+                            log.status === 'completed' ? 'Completo' : 'Parcial'
+                        }}</span
+                    >
+                    <ArrowUpRight class="size-4"
+                /></Link>
+            </section>
         </div>
     </div>
 </template>

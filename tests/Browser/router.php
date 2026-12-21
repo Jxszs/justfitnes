@@ -7,7 +7,7 @@ use Illuminate\Http\Request;
 if (PHP_SAPI !== 'cli-server' || getenv('APP_ENV') !== 'browser') {
     exit;
 }
-if (preg_match('~^/(build/|favicon)~', $_SERVER['REQUEST_URI'])) {
+if (preg_match('~^/(build/|favicon|training\.svg$)~', $_SERVER['REQUEST_URI'])) {
     return false;
 }
 

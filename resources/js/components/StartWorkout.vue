@@ -2,6 +2,7 @@
 import { useForm, usePage } from '@inertiajs/vue3';
 import { start } from '@/routes/workouts';
 import { operationId } from '@/composables/useWorkoutSync';
+defineOptions({ inheritAttrs: false });
 const props = defineProps<{
     slot?: number;
     status?: string;
@@ -27,6 +28,7 @@ function launch() {
 </script>
 <template>
     <button
+        v-bind="$attrs"
         class="cursor-pointer rounded-lg border px-3 py-2 text-sm font-semibold"
         :disabled="form.processing"
         @click="launch"

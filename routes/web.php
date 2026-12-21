@@ -30,7 +30,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('calendar/weeks', [WeekController::class, 'save'])->name('planning.save');
     Route::get('history', [HistoryController::class, 'index'])->name('history');
     Route::post('history/{entry}', [HistoryController::class, 'change'])->whereNumber('entry')->name('corrections.change');
-    Route::inertia('progress', 'Progress')->name('progress');
+    Route::get('progress', [HistoryController::class, 'progress'])->name('progress');
 });
 
 require __DIR__.'/settings.php';

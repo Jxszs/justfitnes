@@ -214,7 +214,7 @@ function labels(options: Option[], ids: (number | null)[]) {
                     {{ labels(muscles, [item.primary]) }} ·
                     {{ types[item.type] }}
                 </p>
-                <h2 class="text-xl font-bold">{{ item.name }}</h2>
+                <h2 class="text-2xl font-bold">{{ item.name }}</h2>
                 <p>{{ labels(equipment, item.equipment) }}</p>
                 <p class="text-muted-foreground">
                     {{ modes[item.tracking_mode] }}
@@ -258,11 +258,11 @@ function labels(options: Option[], ids: (number | null)[]) {
                 Elige un ejercicio y ajusta sus datos antes de guardarlo en tu
                 catálogo.
             </p>
-            <div class="flex flex-wrap gap-2">
+            <div class="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-4">
                 <button
                     v-for="ex in examples"
                     :key="ex[0]"
-                    class="pill"
+                    class="pill rounded-xl! bg-muted px-2! py-3! text-left"
                     @click="example(ex)"
                 >
                     + {{ ex[0] }}

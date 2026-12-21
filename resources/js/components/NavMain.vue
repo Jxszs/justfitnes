@@ -20,11 +20,15 @@ const { isCurrentUrl } = useCurrentUrl();
 </script>
 
 <template>
-    <SidebarGroup class="px-2 py-0">
-        <SidebarGroupLabel>Menú</SidebarGroupLabel>
-        <SidebarMenu>
+    <SidebarGroup class="px-3 py-2 group-data-[collapsible=icon]:px-2">
+        <SidebarGroupLabel
+            class="mb-1 text-[11px] font-semibold tracking-widest uppercase"
+            >Menú</SidebarGroupLabel
+        >
+        <SidebarMenu class="gap-1.5">
             <SidebarMenuItem v-for="item in items" :key="item.title">
                 <SidebarMenuButton
+                    class="gap-3 px-3"
                     as-child
                     :is-active="isCurrentUrl(item.href)"
                     :tooltip="item.title"

@@ -1,6 +1,10 @@
 <script setup lang="ts">
+import { Link } from '@inertiajs/vue3';
+import { calendar } from '@/routes';
 defineProps<{
+    zone: string;
     days: {
+        iso: string;
         label: string;
         num: number;
         active: boolean;
@@ -15,22 +19,24 @@ defineProps<{
 <template>
     <section
         aria-label="Esta semana"
-        class="grid grid-cols-7 rounded-2xl border bg-card p-1 sm:p-3"
+        class="grid grid-cols-7 gap-1 rounded-2xl border bg-card p-1.5 sm:p-2"
     >
-        <div
+        <Link
+            :href="calendar({ query: { date: d.iso, zone } })"
             v-for="d in days"
             :key="d.label"
             :aria-current="d.active ? 'date' : undefined"
             :title="
                 d.full +
+                (d.attended ? ' · Asistí' : d.missed ? ' · Inasistencia' : '') +
                 (d.sessions
                     ? ' · ' +
                       d.sessions +
                       (d.sessions === 1 ? ' sesión' : ' sesiones')
                     : '')
             "
-            class="flex flex-col items-center gap-1 rounded-lg py-3"
-            :class="d.active ? 'bg-[var(--lime)] text-black' : ''"
+            class="flex flex-col items-center gap-1 rounded-xl py-2"
+            :class="d.active ? 'bg-[var(--lime)] text-black' : 'hover:bg-muted'"
         >
             <span
                 class="text-[10px] font-bold tracking-wider uppercase sm:text-xs"
@@ -66,6 +72,6 @@ defineProps<{
                     }}</span
                 ></span
             >
-        </div>
+        </Link>
     </section>
 </template>

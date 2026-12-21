@@ -307,21 +307,25 @@ function end(action: string) {
             </p>
         </header>
         <div
-            class="sticky top-0 z-10 space-y-2 rounded-xl border bg-card p-3 shadow-sm"
+            class="sticky top-0 z-10 space-y-2 rounded-2xl border bg-card p-3 shadow-md"
         >
-            <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
                 <strong
                     v-if="log.execution_kind === 'retrospective'"
                     class="text-sm"
                     >Registro pasado · Sin duración medida</strong
-                ><strong v-else class="text-xl tabular-nums">{{
-                    duration
-                }}</strong
-                ><span
+                ><strong
+                    v-else
+                    class="text-xl text-[var(--signal)] tabular-nums sm:text-2xl"
+                    >{{ duration }}</strong
+                ><span class="text-sm font-medium"
                     >{{ count }} / {{ all }}
-                    {{
-                        all === 1 ? 'serie confirmada' : 'series confirmadas'
+                    <span class="sm:hidden">{{
+                        all === 1 ? 'serie' : 'series'
                     }}</span
+                    ><span class="hidden sm:inline">{{
+                        all === 1 ? 'serie confirmada' : 'series confirmadas'
+                    }}</span></span
                 >
                 <button
                     v-if="!finished"
@@ -334,10 +338,15 @@ function end(action: string) {
             </div>
             <div class="h-1.5 overflow-hidden rounded bg-muted">
                 <div
-                    class="h-full bg-[var(--signal)]"
+                    class="h-full bg-[var(--signal)] transition-[width]"
                     :style="{ width: (all ? (count * 100) / all : 0) + '%' }"
                 ></div>
             </div>
+        </div>
+        <div
+            v-if="!finished || pending || conflict || error"
+            class="space-y-1 px-1"
+        >
             <p
                 v-if="!finished || pending"
                 class="text-xs text-muted-foreground"
@@ -345,8 +354,8 @@ function end(action: string) {
             >
                 {{ online ? 'En línea' : 'Sin conexión' }} · {{ status }} ·
                 Pendientes: {{ pending }}
-                <span v-if="lastSync">
-                    · Última sincronización: {{ lastSync }}</span
+                <span v-if="lastSync" class="block sm:ml-1 sm:inline">
+                    Última sincronización: {{ lastSync }}</span
                 >
                 <button
                     v-if="online && pending && !busy && !conflict"
@@ -443,10 +452,10 @@ function end(action: string) {
             <div
                 v-for="s in row.sets"
                 :key="s.id"
-                class="space-y-3 rounded-xl border p-3"
+                class="space-y-3 rounded-xl border p-3 sm:p-5"
                 :class="
                     values[s.id].done
-                        ? 'border-emerald-500/60'
+                        ? 'border-emerald-500/60 bg-emerald-500/5'
                         : 'bg-background'
                 "
             >

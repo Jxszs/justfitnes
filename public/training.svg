@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 370 280" fill="none">
+<defs>
+<linearGradient id="rim" x1="0" x2="0" y1="0" y2="1">
+<stop stop-color="#edffad"/><stop offset=".04" stop-color="#99b347"/><stop offset=".12" stop-color="#545754"/><stop offset=".27" stop-color="#232526"/><stop offset=".62" stop-color="#0a0c0d"/><stop offset=".84" stop-color="#323332"/><stop offset="1" stop-color="#060708"/>
+</linearGradient>
+<linearGradient id="face" x2=".72" y2="1"><stop stop-color="#656967"/><stop offset=".34" stop-color="#292b2b"/><stop offset="1" stop-color="#090a0b"/></linearGradient>
+<linearGradient id="metal" x1="0" x2="0" y1="0" y2="1"><stop stop-color="#515642"/><stop offset=".24" stop-color="#f2f7df"/><stop offset=".38" stop-color="#969898"/><stop offset=".62" stop-color="#363837"/><stop offset=".89" stop-color="#171818"/><stop offset="1" stop-color="#888c79"/></linearGradient>
+<pattern id="grip" width="5" height="5" patternUnits="userSpaceOnUse"><path d="m0 0 5 5m0-5-5 5" stroke="#101110" stroke-width=".8"/></pattern>
+<g id="disc">
+<path d="M0-80H29a39 80 0 0 1 0 160H0a39 80 0 0 1 0-160" fill="url(#rim)" stroke="#0b0c0c"/>
+<ellipse rx="39" ry="80" fill="url(#face)" stroke="#808575"/>
+<ellipse rx="33" ry="69" stroke="#0c0e0d" stroke-width="3"/>
+<ellipse rx="31" ry="65" stroke="#555851"/>
+<ellipse rx="23" ry="51" fill="#121315" stroke="#363838"/>
+</g>
+</defs>
+<g transform="translate(193 140) scale(.89) rotate(-29)">
+<use href="#disc" transform="translate(131) scale(.8)"/>
+<use href="#disc" transform="translate(98) scale(.95)"/>
+<use href="#disc" x="66"/>
+<path d="M-90-14H66a7 14 0 0 1 0 28H-90Z" fill="url(#metal)"/>
+<path d="M-68-14H40V14H-68Z" fill="url(#grip)"/>
+<use href="#disc" x="-114"/>
+<use href="#disc" transform="translate(-146) scale(.95)"/>
+<use href="#disc" transform="translate(-173) scale(.78)"/>
+<ellipse cx="-173" rx="22" ry="48" fill="#1c1e1d" stroke="#c8ff00" stroke-width="2"/>
+<path transform="translate(-189 -19) scale(.46 .95)" fill="#c8ff00" d="M17 2h26L21 34H0l7-10h9l8-12H10zM46 2h22l-7 10H48l-3 5h12l-6 9H39l-8 12H21z"/>
+</g></svg>

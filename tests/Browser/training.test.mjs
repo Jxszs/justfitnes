@@ -242,6 +242,54 @@ await test(
                 ),
             );
         }
+        for (const width of [320, 768, 1366]) {
+            await restored.setViewportSize({ width, height: 844 });
+            await restored.evaluate(
+                (mode) => localStorage.setItem('appearance', mode),
+                width === 768 ? 'light' : 'dark',
+            );
+            for (const route of [
+                '/dashboard',
+                '/progress',
+                '/routines',
+                '/exercises',
+                '/history',
+                '/calendar',
+            ]) {
+                await restored.goto(route);
+                await restored.locator('main h1').first().waitFor();
+                assert.ok(
+                    await restored.evaluate(
+                        () =>
+                            document.documentElement.scrollWidth <= innerWidth,
+                    ),
+                    route + ' ' + width,
+                );
+                if (route === '/dashboard') {
+                    assert.equal(
+                        await restored
+                            .locator('[aria-label="Esta semana"] a')
+                            .count(),
+                        7,
+                    );
+                    assert.ok(
+                        await restored
+                            .locator('img[src="/training.svg"]')
+                            .evaluate(
+                                (el) => el.complete && el.naturalWidth > 0,
+                            ),
+                    );
+                }
+                if (route === '/progress') {
+                    await button(restored, 'Volumen (kg)').click();
+                    await restored
+                        .locator('[aria-live="polite"]')
+                        .getByText('549', { exact: true })
+                        .first()
+                        .waitFor();
+                }
+            }
+        }
         assert.deepEqual(errors, []);
     },
 );

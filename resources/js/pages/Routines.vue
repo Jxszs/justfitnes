@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
+import { Layers3 } from '@lucide/vue';
 import { ref, computed, nextTick } from 'vue';
 import { store, update, transition } from '@/routes/plans';
 import { exercises } from '@/routes';
@@ -329,7 +330,10 @@ function summary(r: Row) {
             <p v-if="error" role="alert" class="text-destructive">
                 {{ error }}
             </p>
-            <section v-if="!visible.length" class="jf-card">
+            <section v-if="!visible.length" class="jf-card text-center">
+                <Layers3
+                    class="mx-auto mb-4 size-12 rounded-xl bg-muted p-3 text-[var(--signal)]"
+                />
                 <h2 class="text-xl font-bold">
                     {{
                         archived
@@ -337,7 +341,10 @@ function summary(r: Row) {
                             : 'Todavía no tienes rutinas.'
                     }}
                 </h2>
-                <p v-if="!archived" class="mt-2 text-muted-foreground">
+                <p
+                    v-if="!archived"
+                    class="mx-auto mt-2 max-w-md text-muted-foreground"
+                >
                     Empieza con Push / Pull / Legs, Torso / Pierna, Full body o
                     tu propia distribución.
                 </p>
@@ -345,7 +352,7 @@ function summary(r: Row) {
             <article
                 v-for="p in visible"
                 :key="p.id"
-                class="jf-card space-y-4 wrap-anywhere"
+                class="jf-card space-y-4 border-l-4! border-l-[var(--signal)]! wrap-anywhere"
             >
                 <div class="flex flex-wrap items-center justify-between gap-2">
                     <div>
