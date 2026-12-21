@@ -1,13 +1,14 @@
 <script setup lang="ts">
-import { Head, Link, router, useForm } from '@inertiajs/vue3';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
 import { Layers3 } from '@lucide/vue';
 import { ref, computed, nextTick } from 'vue';
-import { store, update, transition } from '@/routes/plans';
+import { importStarter, store, update, transition } from '@/routes/plans';
 import { exercises } from '@/routes';
 
 type Item = {
     id: number;
     name: string;
+    normalized_name: string;
     tracking_mode: string;
     default_weight_unit: string | null;
     variants: { id: number; name: string }[];
@@ -43,6 +44,7 @@ type Draft = {
     goal: string | null;
     split: string;
     starts_on: string | null;
+    auto_activate: boolean;
     ends_on: string | null;
     sessions: Session[];
 };
@@ -61,19 +63,19 @@ type Plan = {
     id: number;
     name: string;
     status: keyof typeof states;
+    auto_activate: boolean | number;
     versions: Version[];
 };
 const props = defineProps<{
     plans: Plan[];
     catalog: Item[];
     distanceUnit: string;
+    today: string;
+    starters: Record<
+        string,
+        { name: string; rows: { key: string; min: number; max: number }[] }[]
+    >;
 }>();
-const presets: Record<string, string[]> = {
-    PPL: ['Push', 'Pull', 'Legs'],
-    'Torso / Pierna': ['Torso A', 'Pierna A', 'Torso B', 'Pierna B'],
-    'Full body': ['Full body A', 'Full body B', 'Full body C'],
-    Personalizada: ['Sesión 1'],
-};
 const session = (name: string): Session => ({
     name,
     minutes: null,
@@ -85,6 +87,7 @@ const blank = (): Draft => ({
     goal: '',
     split: 'Personalizada',
     starts_on: '',
+    auto_activate: false,
     ends_on: '',
     sessions: [session('Sesión 1')],
 });
@@ -94,6 +97,16 @@ const editing = ref(false),
     archived = ref(false),
     notice = ref(''),
     error = ref('');
+const edition = ref('Personalizada');
+const templateMode = ref<'empty' | 'suggested'>('empty');
+const starterBusy = ref(false);
+const starterError = ref('');
+const page = usePage();
+const focusedRoutine = computed(() =>
+    new URLSearchParams(page.url.split('?')[1] ?? '').get('continuidad'),
+);
+const extensionEnds = ref<Record<number, string>>({});
+const continuityTitle = ref('');
 const selected = ref<Record<number, number>>({});
 const visible = computed(() =>
     props.plans.filter((p) => (p.status === 'archived') === archived.value),
@@ -129,6 +142,13 @@ function open(plan?: Plan, copy = false) {
     const v = plan ? version(plan) : null;
     current.value = plan && !copy ? plan.id : null;
     const draft: Draft = v ? JSON.parse(JSON.stringify(v.snapshot)) : blank();
+    draft.auto_activate = Boolean(
+        plan && !copy && plan.status === 'draft' && plan.auto_activate,
+    );
+    templateMode.value = 'empty';
+    edition.value = props.starters[draft.split] ? draft.split : 'Personalizada';
+    starterError.value = '';
+    continuityTitle.value = '';
     if (copy) {
         draft.name = (draft.name + ' (copia)').slice(0, 100);
         draft.starts_on = '';
@@ -144,24 +164,74 @@ function open(plan?: Plan, copy = false) {
     error.value = '';
     void nextTick(() => window.scrollTo(0, 0));
 }
-function preset(key: string) {
+function preset() {
     if (
-        form.sessions.some((s) => s.rows.length || s.notes || s.minutes) ||
-        form.sessions.length > 1 ||
-        form.sessions[0]?.name !== 'Sesión 1'
-    ) {
-        if (
-            !window.confirm(
-                '¿Reemplazar las sesiones de este formulario por una estructura vacía?',
-            )
+        (form.sessions.some((s) => s.rows.length || s.notes || s.minutes) ||
+            form.sessions.length > 1 ||
+            form.sessions[0]?.name !== 'Sesión 1') &&
+        !window.confirm(
+            '¿Reemplazar las sesiones del formulario por la división elegida?',
         )
-            return;
+    )
+        return;
+    const key = edition.value;
+    const recipe = props.starters[key];
+    if (!recipe) return;
+    starterError.value = '';
+    if (templateMode.value === 'empty') {
+        form.split = key;
+        form.sessions = recipe.map((s) => session(s.name));
+        return;
     }
-    form.split = key;
-    form.sessions = presets[key].map(session);
+    router.post(
+        importStarter.url(),
+        { division: key },
+        {
+            preserveScroll: true,
+            onStart: () => {
+                starterBusy.value = true;
+            },
+            onFinish: () => {
+                starterBusy.value = false;
+            },
+            onError: (errors) => {
+                starterError.value =
+                    errors.division || 'No se pudo cargar la plantilla.';
+            },
+            onSuccess: (page) => {
+                const catalog = new Map(
+                    (page.props.catalog as Item[]).map((e) => [
+                        e.normalized_name,
+                        e,
+                    ]),
+                );
+                if (
+                    recipe.some((s) => s.rows.some((r) => !catalog.has(r.key)))
+                ) {
+                    starterError.value =
+                        'No se encontraron todos los ejercicios importados.';
+                    return;
+                }
+                form.split = key;
+                form.sessions = recipe.map((s) => ({
+                    ...session(s.name),
+                    rows: s.rows.map((r) => {
+                        const exercise = catalog.get(r.key);
+                        return {
+                            ...newRow(),
+                            exercise: exercise?.id ?? null,
+                            min: r.min,
+                            max: r.max,
+                            unit: exercise?.default_weight_unit ?? 'kg',
+                        };
+                    }),
+                }));
+            },
+        },
+    );
 }
-function add(s: Session) {
-    s.rows.push({
+function newRow(): Row {
+    return {
         exercise: null,
         variant: null,
         sets: 3,
@@ -175,7 +245,10 @@ function add(s: Session) {
         rest: 90,
         optional: false,
         notes: '',
-    });
+    };
+}
+function add(s: Session) {
+    s.rows.push(newRow());
 }
 function change(r: Row) {
     Object.assign(r, {
@@ -196,6 +269,66 @@ function duplicate(s: Session) {
     copy.name = (s.name.replace(/ A$/, '') + ' B').slice(0, 80);
     copy.archived = false;
     form.sessions.push(copy);
+}
+function nextDay(date: string, days = 1) {
+    const result = new Date(date + 'T12:00:00Z');
+    result.setUTCDate(result.getUTCDate() + days);
+    return result.toISOString().slice(0, 10);
+}
+function continueRoutine(p: Plan, mode: 'repeat' | 'modify' | 'new') {
+    const previous = p.versions[0].snapshot;
+    const starts = previous.ends_on ? nextDay(previous.ends_on) : props.today;
+    open(mode === 'new' ? undefined : p, mode !== 'new');
+    continuityTitle.value =
+        mode === 'repeat'
+            ? 'Repetir rutina'
+            : mode === 'modify'
+              ? 'Modificar para el siguiente bloque'
+              : 'Empezar otra rutina';
+    form.starts_on = starts < props.today ? props.today : starts;
+    if (mode !== 'new') {
+        form.name = (
+            previous.name +
+            (mode === 'repeat' ? ' (repetición)' : ' (nuevo bloque)')
+        ).slice(0, 100);
+        if (previous.starts_on && previous.ends_on) {
+            const span = Math.round(
+                (Date.parse(previous.ends_on) -
+                    Date.parse(previous.starts_on)) /
+                    86400000,
+            );
+            form.ends_on = nextDay(form.starts_on, span);
+        }
+    }
+}
+function extend(p: Plan) {
+    notice.value = '';
+    error.value = '';
+    router.patch(
+        transition.url(p.id),
+        {
+            action: 'extend',
+            ends_on: extensionEnds.value[p.id],
+            base: p.versions[0].version_number,
+        },
+        {
+            preserveScroll: true,
+            onError: (errors) => {
+                error.value =
+                    errors.ends_on ||
+                    errors.sessions ||
+                    errors.base ||
+                    'No se pudo prolongar la rutina.';
+            },
+            onSuccess: () => {
+                delete extensionEnds.value[p.id];
+                notice.value =
+                    p.status === 'ended'
+                        ? 'Rutina prolongada como borrador. Puedes activarla cuando quieras.'
+                        : 'Rutina principal prolongada.';
+            },
+        },
+    );
 }
 function save() {
     form.transform((data) => ({
@@ -302,7 +435,7 @@ function summary(r: Row) {
                     editing
                         ? current
                             ? 'Editar rutina'
-                            : 'Nueva rutina'
+                            : continuityTitle || 'Nueva rutina'
                         : 'Mis rutinas'
                 }}
             </h1>
@@ -349,6 +482,17 @@ function summary(r: Row) {
                     tu propia distribución.
                 </p>
             </section>
+            <p
+                v-if="
+                    !archived &&
+                    plans.some((p) => p.status === 'draft') &&
+                    !plans.some((p) => p.status === 'active')
+                "
+                class="text-sm text-muted-foreground"
+            >
+                Todavía no tienes una rutina principal. Activa un borrador
+                vigente o espera la activación programada.
+            </p>
             <article
                 v-for="p in visible"
                 :key="p.id"
@@ -357,7 +501,12 @@ function summary(r: Row) {
                 <div class="flex flex-wrap items-center justify-between gap-2">
                     <div>
                         <p class="text-sm font-bold text-[var(--signal)]">
-                            {{ states[p.status] }} ·
+                            {{
+                                p.auto_activate
+                                    ? 'Activación automática programada'
+                                    : states[p.status]
+                            }}
+                            ·
                             {{ version(p).snapshot.split }}
                         </p>
                         <h2 class="text-2xl font-bold">
@@ -484,6 +633,68 @@ function summary(r: Row) {
                         {{ archived ? 'Recuperar' : 'Archivar' }}
                     </button>
                 </div>
+                <details
+                    v-if="!archived && !selected[p.id]"
+                    :id="'continuidad-' + p.id"
+                    :open="focusedRoutine === String(p.id) || undefined"
+                    class="space-y-3 rounded-xl border p-3"
+                >
+                    <summary class="cursor-pointer font-semibold">
+                        Continuidad de la rutina
+                    </summary>
+                    <div class="flex flex-wrap gap-2">
+                        <button
+                            type="button"
+                            class="chip"
+                            @click="continueRoutine(p, 'repeat')"
+                        >
+                            Repetir rutina
+                        </button>
+                        <button
+                            type="button"
+                            class="chip"
+                            @click="continueRoutine(p, 'modify')"
+                        >
+                            Modificar para el siguiente bloque
+                        </button>
+                        <button
+                            type="button"
+                            class="chip"
+                            @click="continueRoutine(p, 'new')"
+                        >
+                            Empezar otra rutina
+                        </button>
+                    </div>
+                    <form
+                        v-if="
+                            ['active', 'ended'].includes(p.status) &&
+                            p.versions[0].snapshot.ends_on
+                        "
+                        class="flex flex-wrap items-end gap-3"
+                        @submit.prevent="extend(p)"
+                    >
+                        <label :for="'new-end-' + p.id"
+                            >Nueva fecha de fin
+                            <input
+                                :id="'new-end-' + p.id"
+                                v-model="extensionEnds[p.id]"
+                                type="date"
+                                required
+                                :min="
+                                    nextDay(
+                                        p.versions[0].snapshot.ends_on || today,
+                                    )
+                                "
+                            />
+                        </label>
+                        <button class="jf-action">Prolongar rutina</button>
+                    </form>
+                    <p class="text-sm text-muted-foreground">
+                        El historial y las citas guardadas conservan sus
+                        objetivos. Programa las semanas del siguiente bloque
+                        desde Calendario.
+                    </p>
+                </details>
             </article>
         </template>
         <form v-else class="space-y-5" @submit.prevent="save">
@@ -514,9 +725,24 @@ function summary(r: Row) {
                             :min="form.starts_on || undefined"
                     /></label>
                 </div>
+                <label
+                    v-if="
+                        !plans.some(
+                            (p) => p.id === current && p.status === 'active',
+                        )
+                    "
+                    class="flex items-center gap-2"
+                >
+                    <input
+                        v-model="form.auto_activate"
+                        type="checkbox"
+                        class="w-auto!"
+                    />
+                    Activar automáticamente en la fecha de inicio
+                </label>
                 <p class="text-sm text-muted-foreground">
-                    La activación es manual. Si defines fechas, solo podrás
-                    activar dentro del período.
+                    Si mantienes la activación manual, esta rutina esperará tu
+                    confirmación.
                 </p>
                 <label
                     >División<input
@@ -535,20 +761,52 @@ function summary(r: Row) {
                         {{ key }}
                     </option>
                 </datalist>
-                <p class="text-sm text-muted-foreground">
-                    Cargar una estructura sin ejercicios
-                </p>
-                <div class="flex flex-wrap gap-2">
+                <fieldset class="space-y-2 rounded-xl border p-3">
+                    <legend class="font-semibold">Cargar una división</legend>
+                    <div class="grid gap-3 sm:grid-cols-2">
+                        <label
+                            >División de la plantilla<select v-model="edition">
+                                <option
+                                    v-for="(_, key) in starters"
+                                    :key="key"
+                                    :value="key"
+                                >
+                                    {{ key }}
+                                </option>
+                            </select></label
+                        >
+                        <label
+                            >Contenido<select v-model="templateMode">
+                                <option value="empty">Estructura vacía</option>
+                                <option value="suggested">
+                                    Plantilla con ejercicios
+                                </option>
+                            </select></label
+                        >
+                    </div>
+                    <p
+                        v-if="templateMode === 'suggested'"
+                        class="text-sm text-muted-foreground"
+                    >
+                        Se añaden al catálogo los ejercicios que falten. Las
+                        cargas quedan por definir.
+                    </p>
                     <button
-                        v-for="(_, key) in presets"
-                        :key="key"
                         type="button"
                         class="chip"
-                        @click="preset(String(key))"
+                        :disabled="starterBusy"
+                        @click="preset"
                     >
-                        {{ key }}
+                        Cargar plantilla
                     </button>
-                </div>
+                    <p
+                        v-if="starterError"
+                        role="alert"
+                        class="text-destructive"
+                    >
+                        {{ starterError }}
+                    </p>
+                </fieldset>
                 <details v-if="library.length">
                     <summary class="cursor-pointer font-semibold">
                         Copiar sesión de otra rutina

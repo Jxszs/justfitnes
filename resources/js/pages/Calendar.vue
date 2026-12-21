@@ -288,6 +288,13 @@ const preview = computed(() => {
             >
                 Ver semana posterior al bloque
             </button>
+            <Link
+                v-if="dates[6] === week.ends_on"
+                :href="routines({ query: { continuidad: week.routine_id } })"
+                class="jf-link"
+            >
+                Opciones de continuidad
+            </Link>
         </section>
         <TrainingYear
             v-if="!editing"

@@ -113,3 +113,73 @@ it('rejects a variant of a different exercise', function () {
     $this->post('/routines', $data)->assertSessionHasErrors('sessions');
     $this->assertDatabaseCount('routines', 0);
 });
+
+it('offers all seven starter divisions and imports their exercises only for the owner', function () {
+    $owner = auth()->id();
+    $this->get('/routines')->assertInertia(fn (Assert $p) => $p->has('starters', 7)
+        ->has('starters.Arnold Split', 3)->has('starters.Bro Split', 5)->has('starters.PPL + Upper/Lower', 5));
+    foreach (['Arnold Split', 'Bro Split', 'PPL + Upper/Lower'] as $division) {
+        $this->post('/routines/starters', ['division' => $division])->assertSessionHasNoErrors();
+    }
+    expect(DB::table('exercises')->where('user_id', $owner)->count())->toBe(18);
+    $this->post('/routines/starters', ['division' => 'Bro Split'])->assertSessionHasNoErrors();
+    expect(DB::table('exercises')->where('user_id', $owner)->count())->toBe(18);
+    $this->assertDatabaseCount('routines', 0);
+    $this->actingAs(User::factory()->create())->get('/routines')->assertInertia(fn (Assert $p) => $p->has('catalog', 0));
+});
+
+it('leaves the catalog unchanged when a suggested exercise is unavailable', function () {
+    $this->post('/routines/starters', ['division' => 'Full body'])->assertSessionHasNoErrors();
+    $id = DB::table('exercises')->where('name', 'Press de banca')->value('id');
+    $this->patch("/exercises/$id/archive", ['is_archived' => true])->assertSessionHasNoErrors();
+    $count = DB::table('exercises')->count();
+    $this->post('/routines/starters', ['division' => 'Arnold Split'])->assertSessionHasErrors('division');
+    $this->assertDatabaseCount('exercises', $count);
+    $this->assertDatabaseHas('exercises', ['id' => $id, 'is_archived' => true]);
+});
+
+it('activates only the due automatic routine in the athlete timezone', function () {
+    $this->travelTo('2027-01-03 12:00:00');
+    auth()->user()->preferences()->create(['timezone' => 'America/Santiago']);
+    $this->post('/routines', ['name' => 'Actual'] + planPayload())->assertSessionHasNoErrors();
+    $previous = DB::table('routines')->where('name', 'Actual')->value('id');
+    $this->patch("/routines/$previous", ['action' => 'activate'])->assertSessionHasNoErrors();
+    $this->post('/routines', ['name' => 'Manual', 'starts_on' => '2027-01-04'] + planPayload())->assertSessionHasNoErrors();
+    $this->post('/routines', ['name' => 'Sin inicio', 'auto_activate' => true] + planPayload())->assertSessionHasErrors('starts_on');
+    $this->post('/routines', ['name' => 'Automática', 'auto_activate' => true, 'starts_on' => '2027-01-04'] + planPayload())->assertSessionHasNoErrors();
+    $this->travelTo('2027-01-04 01:00:00');
+    $this->artisan('routines:expire')->assertSuccessful();
+    $this->assertDatabaseHas('routines', ['id' => $previous, 'status' => 'active']);
+    $this->travelTo('2027-01-04 04:00:00');
+    $this->artisan('routines:expire')->assertSuccessful();
+    $this->artisan('routines:expire')->assertSuccessful();
+    $this->assertDatabaseHas('routines', ['name' => 'Manual', 'status' => 'draft']);
+    $this->assertDatabaseHas('routines', ['name' => 'Automática', 'status' => 'active', 'auto_activate' => false]);
+    $this->assertDatabaseHas('routines', ['id' => $previous, 'status' => 'ended']);
+    expect(DB::table('routines')->where('is_main', true)->count())->toBe(1);
+});
+
+it('extends a finished routine without rewriting the planned snapshots or replacing the active routine', function () {
+    $this->travelTo('2027-01-04 12:00:00');
+    $this->post('/routines', ['name' => 'Bloque anterior', 'starts_on' => '2027-01-04', 'ends_on' => '2027-01-10'] + planPayload())->assertSessionHasNoErrors();
+    $id = DB::table('routines')->value('id');
+    $template = DB::table('session_templates')->min('id');
+    $this->post('/calendar/weeks', [
+        'start' => '2027-01-04', 'zone' => 'UTC', 'count' => 1, 'weeks' => 1, 'scope' => 'new', 'revision' => 0,
+        'day' => 0, 'routine' => $id, 'mode' => 'weekly_fixed', 'distribution' => 'custom',
+        'days' => [[['template' => $template]], [], [], [], [], [], []],
+    ])->assertSessionHasNoErrors();
+    $stored = DB::table('scheduled_sessions')->sole();
+    $this->patch("/routines/$id", ['action' => 'activate'])->assertSessionHasNoErrors();
+    $this->travel(7)->days();
+    $this->artisan('routines:expire')->assertSuccessful();
+    $this->post('/routines', ['name' => 'Principal actual'] + planPayload())->assertSessionHasNoErrors();
+    $main = DB::table('routines')->where('name', 'Principal actual')->value('id');
+    $this->patch("/routines/$main", ['action' => 'activate'])->assertSessionHasNoErrors();
+    $this->patch("/routines/$id", ['action' => 'extend', 'base' => 1, 'ends_on' => '2027-01-31'])->assertSessionHasNoErrors();
+    $this->patch("/routines/$id", ['action' => 'extend', 'base' => 1, 'ends_on' => '2027-02-28'])->assertSessionHasErrors('ends_on');
+    $this->assertDatabaseHas('routines', ['id' => $id, 'status' => 'draft', 'is_main' => false, 'ends_on' => '2027-01-31']);
+    $this->assertDatabaseHas('routines', ['id' => $main, 'status' => 'active']);
+    expect(DB::table('routine_versions')->where('routine_id', $id)->count())->toBe(2);
+    $this->assertDatabaseHas('scheduled_sessions', ['id' => $stored->id, 'snapshot' => $stored->snapshot, 'routine_version_id' => $stored->routine_version_id]);
+});

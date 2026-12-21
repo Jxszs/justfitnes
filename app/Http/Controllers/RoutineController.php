@@ -2,7 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\ExtendRoutine;
 use App\Actions\PublishRoutine;
+use App\Actions\RoutineLifecycle;
+use App\Actions\RoutineStarters;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -12,12 +15,12 @@ use Inertia\Response;
 
 class RoutineController extends Controller
 {
-    public function index(Request $request): Response
+    public function index(Request $request, RoutineStarters $starters): Response
     {
         $user = $request->user();
         abort_if($user === null, 403);
         $plans = DB::table('routines')->where('user_id', $user->id)->whereNull('deleted_at')
-            ->orderByDesc('is_main')->orderByDesc('updated_at')->get(['id', 'status', 'name']);
+            ->orderByDesc('is_main')->orderByDesc('updated_at')->get(['id', 'status', 'name', 'auto_activate']);
         $versions = DB::table('routine_versions')->where('user_id', $user->id)
             ->orderByDesc('version_number')->get(['routine_id', 'version_number', 'snapshot', 'published_at']);
         foreach ($versions as $version) {
@@ -28,7 +31,7 @@ class RoutineController extends Controller
             $plan->versions = $history->get($plan->id);
         }
         $catalog = DB::table('exercises')->where('user_id', $user->id)->where('is_archived', false)->whereNull('deleted_at')
-            ->orderBy('normalized_name')->get(['id', 'name', 'tracking_mode', 'default_weight_unit']);
+            ->orderBy('normalized_name')->get(['id', 'name', 'tracking_mode', 'default_weight_unit', 'normalized_name']);
         $variants = DB::table('exercise_variants')->where('user_id', $user->id)
             ->whereNull('deleted_at')->get(['id', 'name', 'exercise_id'])->groupBy('exercise_id');
         foreach ($catalog as $item) {
@@ -36,7 +39,8 @@ class RoutineController extends Controller
         }
 
         return Inertia::render('Routines', [
-            'plans' => $plans, 'catalog' => $catalog,
+            'plans' => $plans, 'catalog' => $catalog, 'starters' => $starters->choices(),
+            'today' => now($user->preferences->timezone ?? 'UTC')->toDateString(),
             'distanceUnit' => $user->preferences->preferred_distance_unit ?? 'km',
 
         ]);
@@ -52,6 +56,7 @@ class RoutineController extends Controller
             'split' => 'required|string|max:80',
             'starts_on' => 'nullable|date_format:Y-m-d',
             'ends_on' => 'nullable|date_format:Y-m-d',
+            'auto_activate' => 'sometimes|boolean',
             'base' => 'required|integer|min:0',
             'source' => 'nullable|integer|min:1',
             'sessions' => 'required|array|list|max:20',
@@ -88,39 +93,30 @@ class RoutineController extends Controller
         return back();
     }
 
-    public function transition(Request $request, int $routine): RedirectResponse
+    public function importStarter(Request $request, RoutineStarters $starters): RedirectResponse
     {
         $user = $request->user();
         abort_if($user === null, 403);
-        $action = $request->validate(['action' => 'required|in:activate,archive,restore'])['action'];
-        DB::transaction(function () use ($user, $routine, $action) {
-            DB::table('users')->where('id', $user->id)->lockForUpdate()->first();
-            $owned = DB::table('routines')->where('user_id', $user->id)->whereNull('deleted_at');
-            $target = (clone $owned)->where('id', $routine);
-            $plan = $target->first();
-            abort_if($plan === null, 404);
-            if ($action === 'activate') {
-                $today = now($user->preferences->timezone ?? 'UTC')->toDateString();
-                $version = DB::table('routine_versions')->where('routine_id', $routine)->where('status', 'published')->value('id');
-                $templates = DB::table('session_templates')->where('routine_version_id', $version)->where('is_archived', false);
-                $missing = ! $templates->exists() || $templates
-                    ->whereNotExists(fn ($q) => $q->selectRaw('1')->from('template_exercises')->whereColumn('session_template_id', 'session_templates.id'))->exists();
-                $unavailable = DB::table('template_exercises as t')->join('session_templates as s', 's.id', '=', 't.session_template_id')
-                    ->join('exercises as e', 'e.id', '=', 't.exercise_id')->leftJoin('exercise_variants as v', 'v.id', '=', 't.exercise_variant_id')
-                    ->where('s.routine_version_id', $version)->where('s.is_archived', false)->where(fn ($q) => $q->where('e.is_archived', true)->orWhereNotNull('e.deleted_at')->orWhereNotNull('v.deleted_at'))->exists();
-                if ($plan->status !== 'draft' || ! $version || $missing || $unavailable || ($plan->starts_on && $plan->starts_on > $today) || ($plan->ends_on && $plan->ends_on < $today)) {
-                    throw ValidationException::withMessages(['action' => 'Revisa las fechas y completa todas las sesiones con ejercicios y variantes disponibles antes de activar.']);
-                }
-                $owned->where('is_main', true)->update(['is_main' => false, 'status' => 'ended', 'updated_at' => now()]);
-                $changes = ['status' => 'active', 'is_main' => true, 'activated_at' => now()];
-            } elseif ($action === 'archive') {
-                $changes = ['status' => 'archived', 'is_main' => false, 'archived_at' => now()];
-            } else {
-                abort_unless($plan->status === 'archived', 409);
-                $changes = ['status' => 'draft', 'archived_at' => null, 'activated_at' => null];
-            }
-            $target->update($changes + ['updated_at' => now()]);
-        });
+        $data = $request->validate(['division' => 'required|string|max:80']);
+        $starters->import($user, $data['division']);
+
+        return back();
+    }
+
+    public function transition(Request $request, int $routine, RoutineLifecycle $lifecycle, ExtendRoutine $extend): RedirectResponse
+    {
+        $user = $request->user();
+        abort_if($user === null, 403);
+        $data = $request->validate([
+            'action' => 'required|in:activate,archive,restore,extend',
+            'ends_on' => 'required_if:action,extend|date_format:Y-m-d',
+            'base' => 'required_if:action,extend|integer|min:1',
+        ]);
+        if ($data['action'] === 'extend') {
+            $extend->handle($user, $routine, $data['ends_on'], (int) $data['base']);
+        } else {
+            $lifecycle->transition($user, $routine, $data['action']);
+        }
 
         return back();
     }

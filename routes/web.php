@@ -29,6 +29,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::get('dashboard', [WeekController::class, 'dashboard'])->name('dashboard');
     Route::get('routines', [RoutineController::class, 'index'])->name('routines');
+    Route::post('routines/starters', [RoutineController::class, 'importStarter'])->name('plans.importStarter');
     Route::post('routines', [RoutineController::class, 'save'])->name('plans.store');
     Route::put('routines/{routine}', [RoutineController::class, 'save'])->whereNumber('routine')->name('plans.update');
     Route::patch('routines/{routine}', [RoutineController::class, 'transition'])->whereNumber('routine')->name('plans.transition');

@@ -30,6 +30,10 @@ class PublishRoutine
             }
             unset($data['source'],$data['base']);
             $active = $plan?->status === 'active';
+            $data['auto_activate'] = ! $active && ! empty($data['auto_activate']);
+            if ($data['auto_activate'] && (empty($data['starts_on']) || (! empty($data['ends_on']) && $data['ends_on'] < $today))) {
+                throw ValidationException::withMessages(['starts_on' => 'Indica una fecha de inicio y un período vigente para programar la activación.']);
+            }
             if ($active && ((! empty($data['starts_on']) && $data['starts_on'] > $today) || (! empty($data['ends_on']) && $data['ends_on'] < $today))) {
                 throw ValidationException::withMessages(['starts_on' => 'El período de una rutina activa debe incluir hoy.']);
             }
@@ -67,7 +71,7 @@ class PublishRoutine
             $split = DB::table('training_splits')->where('user_id', $owner)->where('name', $data['split'])->whereNull('deleted_at')->value('id')
             ?? DB::table('training_splits')->insertGetId($base + ['name' => $data['split'], 'ulid' => (string) Str::ulid()]);
             $attributes = [
-                'name' => $data['name'], 'goal' => $data['goal'] ?? null, 'training_split_id' => $split,
+                'auto_activate' => $data['auto_activate'], 'name' => $data['name'], 'goal' => $data['goal'] ?? null, 'training_split_id' => $split,
                 'starts_on' => $data['starts_on'] ?? null, 'ends_on' => $data['ends_on'] ?? null, 'updated_at' => now(),
             ];
             if ($id === null) {

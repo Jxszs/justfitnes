@@ -6,7 +6,8 @@ Aplicación web responsive para planificar y registrar entrenamientos, con segui
 
 ## Estado
 
-- **Última etapa completada:** JF-025 · [MVP de entrenador](docs/26-mvp-entrenador.md).
+- **Última etapa completada:** JF-026 · Divisiones, plantillas y continuidad del MVP personal.
+- **JF-025 completada:** [MVP de entrenador](docs/26-mvp-entrenador.md).
 - **JF-021 completada:** [Preparación para producción](docs/25-preparacion-produccion.md). JF-022 queda aplazada.
 - **Base:** Laravel starter kit (Vue + Inertia + TypeScript) conservado.
 
@@ -88,7 +89,7 @@ Ejecuta `php artisan migrate` antes de abrir [Ejercicios](http://justfitnes.test
 
 Ejecuta `php artisan migrate` y abre [Mis rutinas](http://justfitnes.test/routines). Elige una estructura o copia sesiones de otra rutina. Los objetivos de cada ejercicio se aplican a todas sus series y son independientes por sesión. Puedes guardar borradores vacíos. Para activar una rutina, completa las sesiones sin archivar. Activar otra principal finaliza la anterior.
 
-La activación es manual dentro del período elegido. Para el cierre automático por fecha, mantén el programador de Laravel activo con `php artisan schedule:work`. Se revisan los vencimientos cada hora en la zona del usuario (UTC por defecto). También puedes ejecutar `php artisan routines:expire`.
+Puedes activar una rutina manualmente dentro de su período o programarla para que se active automáticamente desde la fecha de inicio. Mantén el programador de Laravel activo con `php artisan schedule:work` en Herd. Se comprueban activaciones y vencimientos cada minuto en la zona de la cuenta (UTC por defecto). También puedes ejecutar `php artisan routines:expire` para procesarlos inmediatamente.
 
 El historial permite comparar, copiar o restaurar versiones. Restaurar requiere guardar de nuevo y conserva las versiones anteriores. El calendario semanal se aborda en JF-009.
 
@@ -188,3 +189,11 @@ En Rendimiento por ejercicio, cada grupo comparable tiene una evaluación propia
 Con carga externa o lastre, se elige la serie de mayor carga registrada en kg de cada día y, si hay empate, la de más repeticiones. La comparación utiliza carga y repeticiones de esa misma serie. Las cargas se consideran equivalentes cuando difieren en hasta 0,25 kg. Con peso corporal se usan las repeticiones. Los calentamientos, las sesiones abiertas, la papelera y las modalidades por tiempo, distancia o asistencia quedan fuera de la evaluación.
 
 La señal «Posible estancamiento» requiere las mismas repeticiones y una diferencia de carga de hasta 0,25 kg entre todas las observaciones. Se muestra «Progreso observado» si la última mejora frente a la primera y mantiene o supera a las intermedias. Las caídas y los intercambios entre más peso y menos repeticiones se muestran como rendimiento variable. Puedes desplegar las series evaluadas para revisar el dato original en Historial.
+
+## JF-026 · Divisiones, plantillas y continuidad
+
+En Mis rutinas, elige PPL, Torso / Pierna, Arnold Split, Bro Split, Full body, PPL + Upper/Lower o Personalizada. Cada división admite una estructura vacía o una plantilla con ejercicios. La plantilla añade al catálogo solo los ejercicios que faltan, propone series y rangos de repeticiones y deja las cargas libres. Puedes ajustar el resultado antes de guardar.
+
+En Continuidad de la rutina puedes prolongarla hasta una nueva fecha, repetir su contenido en un borrador con fechas sugeridas, modificar una copia para el siguiente bloque o empezar otra rutina. Prolongar una rutina finalizada la deja disponible como borrador. Las citas que ya estaban guardadas conservan sus objetivos. Planifica las semanas nuevas desde Calendario. La última semana ofrece un enlace a Continuidad y otro a la semana siguiente.
+
+La activación automática requiere fecha de inicio y ejercicios disponibles. Si varias rutinas automáticas están listas, se activa la de inicio más reciente. Las demás que ya eran elegibles por fecha quedan para confirmación manual. La rutina principal anterior finaliza al activar la nueva.

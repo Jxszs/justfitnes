@@ -38,6 +38,7 @@ Fuente funcional: `Maestro-v1.txt`, `Revision-MVP.md`, `Trazabilidad-MVP.md` (D0
 | JF-023   | P1        | COMPLETADO                              | Análisis de rendimiento por ejercicio                        | JF-015         | Evolución, récords con enlace y sesiones comparables                                                            |
 | JF-024   | P1        | COMPLETADO                              | Detección de estancamientos por ejercicio                    | JF-023         | Cinco días comparables en al menos 21 días y evidencia enlazada al historial                                    |
 | JF-025   | P1        | COMPLETADO                              | MVP de entrenador                                            | JF-024         | [Invitación, permisos, propuestas y revocación](26-mvp-entrenador.md)                                           |
+| JF-026   | P0        | COMPLETADO                              | Divisiones, plantillas y continuidad del MVP personal        | JF-025         | Siete divisiones, activación por fecha y continuidad versionada                                                 |
 
 ## Mapeo con trazabilidad previa (Maestro/Revisión)
 

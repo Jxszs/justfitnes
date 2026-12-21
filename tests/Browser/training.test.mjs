@@ -274,6 +274,37 @@ await test(
             .getByText('futuro@example.test · Pendiente', { exact: true })
             .waitFor();
 
+        await restored.goto('/routines');
+        await button(restored, '+ Nueva rutina').click();
+        await restored
+            .getByLabel('División de la plantilla')
+            .selectOption('Arnold Split');
+        await restored.getByLabel('Contenido').selectOption('suggested');
+        await button(restored, 'Cargar plantilla').click();
+        await restored
+            .getByLabel('Nombre', { exact: true })
+            .fill('Arnold de prueba');
+        await restored.waitForFunction(() =>
+            [...document.querySelectorAll('input')].some(
+                (input) => input.value === 'Hombros y brazos',
+            ),
+        );
+        await button(restored, 'Guardar rutina').click();
+        await restored
+            .getByRole('heading', { name: 'Arnold de prueba' })
+            .waitFor();
+        await restored
+            .getByText('Continuidad de la rutina', { exact: true })
+            .click();
+        await button(restored, 'Repetir rutina').click();
+        await restored
+            .getByRole('heading', { name: 'Repetir rutina' })
+            .waitFor();
+        assert.equal(
+            await restored.getByLabel('Nombre', { exact: true }).inputValue(),
+            'Arnold de prueba (repetición)',
+        );
+
         // Santiago is still in December when a UTC device reaches New Year.
         await restored.goto('/settings/sports');
         await restored.locator('#timezone').selectOption('America/Santiago');
