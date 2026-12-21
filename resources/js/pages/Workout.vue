@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, onMounted, onUnmounted } from 'vue';
 import { Head, Link } from '@inertiajs/vue3';
-import { dashboard, exercises } from '@/routes';
+import { dashboard, exercises, history } from '@/routes';
 import { useWorkoutSync } from '@/composables/useWorkoutSync';
 
 type Value = number | null | '';
@@ -609,6 +609,12 @@ function end(action: string) {
         </div>
         <Link v-else :href="dashboard.url()" class="jf-action"
             >Volver al inicio</Link
+        >
+        <Link
+            v-if="finished && log.status !== 'discarded'"
+            class="block font-bold underline"
+            :href="history.url({ query: { workout: log.id } })"
+            >Revisar y corregir en Historial</Link
         >
         <dialog
             ref="picker"

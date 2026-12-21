@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AttendanceController;
 use App\Http\Controllers\ExerciseController;
+use App\Http\Controllers\HistoryController;
 use App\Http\Controllers\RoutineController;
 use App\Http\Controllers\WeekController;
 use App\Http\Controllers\WorkoutController;
@@ -27,7 +28,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('calendar', [WeekController::class, 'index'])->name('calendar');
     Route::post('calendar/reschedule', [WeekController::class, 'reschedule'])->name('planning.reschedule');
     Route::post('calendar/weeks', [WeekController::class, 'save'])->name('planning.save');
-    Route::inertia('history', 'History')->name('history');
+    Route::get('history', [HistoryController::class, 'index'])->name('history');
+    Route::post('history/{entry}', [HistoryController::class, 'change'])->whereNumber('entry')->name('corrections.change');
     Route::inertia('progress', 'Progress')->name('progress');
 });
 

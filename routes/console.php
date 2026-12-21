@@ -1,5 +1,6 @@
 <?php
 
+use App\Actions\WorkoutTrash;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
@@ -20,3 +21,7 @@ Artisan::command('routines:expire', function () {
             }
         }, 'r.id', 'id');
 })->purpose('Finaliza rutinas después del último día en la zona horaria del usuario')->hourly();
+
+Artisan::command('workouts:purge-expired', function (WorkoutTrash $trash) {
+    $this->info('Entrenamientos vencidos eliminados: '.$trash->expire());
+})->purpose('Vacía elementos de papelera después de 30 días')->daily();

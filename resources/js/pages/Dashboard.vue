@@ -210,7 +210,6 @@ const pending = computed(() =>
                     {{ log.status === 'completed' ? 'Completo' : 'Parcial' }} ·
                     {{ log.started_on_local_date }}</Link
                 ><Link
-                    v-if="!recentLogs.length"
                     :href="history()"
                     class="mt-3 inline-flex min-h-11 items-center gap-1 text-sm font-bold text-[var(--signal)]"
                     >Ver historial <ArrowUpRight class="size-4" /></Link

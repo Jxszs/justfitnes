@@ -6,8 +6,8 @@ Aplicación web responsive para planificar y registrar entrenamientos, con segui
 
 ## Estado
 
-- **Etapa actual:** JF-012 · Asistencia y recuperación.
-- **Siguiente etapa:** JF-013 · Historial y correcciones.
+- **Etapa actual:** JF-013 · Historial y correcciones.
+- **Siguiente etapa:** JF-014 · Sincronización offline.
 - **Base:** Laravel starter kit (Vue + Inertia + TypeScript) conservado.
 
 ## Stack (base validada)
@@ -123,3 +123,9 @@ Ejecuta `php artisan migrate`. Los entrenamientos completos y parciales anterior
 Desde una falta confirmada, elige un día posterior en una semana guardada o vincula un entrenamiento libre posterior. La recuperación cuenta únicamente al terminarla o confirmar presencia. Puedes cancelarla antes de comenzar desde la cita original. Las sesiones preexistentes del destino se conservan.
 
 Los indicadores usan las sesiones del plan original de la semana, sin extras ni citas de recuperación duplicadas. Las parciales y recuperadas cuentan como cumplidas. En fecha original exige asistencia ese día. Las sesiones sin detalle no generan series ni cargas.
+
+## JF-013 · Historial y correcciones
+
+Ejecuta `php artisan migrate`. En Historial puedes filtrar entrenamientos, corregir sesiones y series, consultar los valores anteriores y posteriores y revisar asistencias sin detalle. Las correcciones actualizan los indicadores sin cambiar la plantilla.
+
+La papelera excluye el entrenamiento de las estadísticas. Si la cita se ocupó, puedes restaurarlo como libre. La eliminación definitiva requiere confirmación. Para procesar vencimientos de 30 días, mantén activo el programador de Laravel (`php artisan schedule:work` en local). La tarea diaria ejecuta `php artisan workouts:purge-expired`.

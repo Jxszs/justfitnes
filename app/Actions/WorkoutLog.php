@@ -140,7 +140,7 @@ class WorkoutLog
     }
 
     /** @param array<string,mixed> $data */
-    private function exercise(\stdClass $log, array $data): void
+    public function exercise(\stdClass $log, array $data): void
     {
         $owner = $log->user_id;
         $rows = DB::table('workout_exercises')->where('workout_session_id', $log->id)->whereNull('deleted_at');
@@ -192,7 +192,7 @@ class WorkoutLog
     }
 
     /** @param array<string,mixed> $data */
-    private function saveSet(\stdClass $log, array $data): void
+    public function saveSet(\stdClass $log, array $data): void
     {
         $set = DB::table('workout_sets as s')->join('workout_exercises as e', 'e.id', '=', 's.workout_exercise_id')
             ->where('e.workout_session_id', $log->id)->where('s.id', $data['set'])->whereNull('s.deleted_at')->whereNull('e.deleted_at')->first(['s.*']);
