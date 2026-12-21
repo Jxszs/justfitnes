@@ -6,8 +6,8 @@ Aplicación web responsive para planificar y registrar entrenamientos, con segui
 
 ## Estado
 
-- **Etapa actual:** JF-004 (diseño relacional con correcciones finales JF-004.2 (DB-012..DB-015); **pendiente de aprobación final antes de migraciones físicas**).
-- **Dominio fitness:** no implementado todavía.
+- **Etapa actual:** JF-007 · Catálogo personal de ejercicios.
+- **Siguiente etapa:** JF-008 · Rutinas y plantillas.
 - **Base:** Laravel starter kit (Vue + Inertia + TypeScript) conservado.
 
 ## Stack (base validada)
@@ -79,3 +79,7 @@ Con Herd activo, abre [JustFit](http://justfitnes.test). Usa `npm run dev` duran
 ## JF-006 · Perfil deportivo
 
 Ejecuta `php artisan migrate` para crear las tablas de perfil y preferencias. En [Perfil deportivo](http://justfitnes.test/settings/sports) puedes cambiar el saludo, el inicio de semana y la zona horaria. Antes del primer guardado se usa la zona del navegador. Las unidades y la opción de segundos quedan disponibles para los módulos de registro.
+
+## JF-007 · Ejercicios
+
+Ejecuta `php artisan migrate` antes de abrir [Ejercicios](http://justfitnes.test/exercises). La migración incluye grupos musculares y equipos. Cada usuario puede empezar desde cero o adaptar uno de ocho ejemplos. Los nombres se reservan también al archivar. Para reutilizarlos, recupera el ejercicio desde Archivados. Quitar una variante conserva su identificador si se vuelve a añadir con el mismo nombre.

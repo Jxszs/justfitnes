@@ -19,7 +19,7 @@ Fuente funcional: `Maestro-v1.txt`, `Revision-MVP.md`, `Trazabilidad-MVP.md` (D0
 | JF-004.2 | P0        | HECHO documental                        | Cierre del diseño                                            | JF-004.1       | Validar el esquema al implementar cada módulo                                                                   |
 | JF-005   | P0        | HECHO                                   | Interfaz responsive provisional                              | JF-004.2       | Acceso, navegación, estados vacíos y pruebas                                                                    |
 | JF-006   | P0        | HECHO                                   | Autenticación, perfil y preferencias (T03)                   | JF-005         | A03                                                                                                             |
-| JF-007   | P0        | PENDIENTE                               | Catálogo de ejercicios                                       | JF-006         | A04                                                                                                             |
+| JF-007   | P0        | COMPLETADO                              | Catálogo de ejercicios                                       | JF-006         | A04                                                                                                             |
 | JF-008   | P0        | PENDIENTE                               | Rutinas y plantillas                                         | JF-007         | A05, A06                                                                                                        |
 | JF-009   | P0        | PENDIENTE                               | Planificación semanal                                        | JF-008         | A07                                                                                                             |
 | JF-010   | P0        | PENDIENTE                               | Calendario y reprogramación                                  | JF-009         | A12                                                                                                             |
@@ -76,4 +76,4 @@ Fuente funcional: `Maestro-v1.txt`, `Revision-MVP.md`, `Trazabilidad-MVP.md` (D0
 
 ## Siguiente etapa
 
-JF-007. Catálogo de ejercicios. Priorizar el MVP funcional y crear las migraciones por módulo tras revisar su diseño. La identidad definitiva se aplaza a JF-017.
+JF-008. Rutinas y plantillas. Priorizar el MVP funcional y crear las migraciones por módulo tras revisar su diseño. La identidad definitiva se aplaza a JF-017.
