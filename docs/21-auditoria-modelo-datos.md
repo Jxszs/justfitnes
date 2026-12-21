@@ -141,7 +141,6 @@
 - `docs/diagramas/justfit-database.html`
 - `README.md`
 
-
 ## Addendum JF-004.2 (2026-12-20)
 
 - DB-012 CERRADO: cargas pasan a `*_weight_milli` INTEGER/BIGINT escalado x1000 + `*_weight_unit`. Se elimina DECIMAL/NUMERIC como representación principal de cargas. Prueba SQLite aislada ejecutada (typeof integer, round-trip, coma/punto, NULL/0, precisión>3 decimales).

@@ -119,8 +119,8 @@ Definir el modelo relacional de JustFit para el MVP, asegurando compatibilidad S
 - Fechas/horas en UTC (`datetime`/`timestamp`); conversión por timezone de usuario en app.
 - Índices parciales no asumidos (SQLite parcial/MySQL limitado según versión/uso): usar columnas de estado + índices normales.
 
-
 ### DB-012 (cierre precisión cargas)
+
 - Cargas se guardan como enteros escalados por 1000 (`*_weight_milli`) + unidad original (`kg|lb`).
 - SQLite: INTEGER; MySQL: BIGINT. Sin FLOAT/DECIMAL como almacenamiento principal de carga.
 - La entrada admite `.` o `,` y máximo 3 decimales; se parsea como decimal textual y se convierte a entero exacto.

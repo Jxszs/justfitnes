@@ -71,16 +71,16 @@ Al corregir/eliminar/restaurar:
 - **Restauracion:** valida solo mientras no este purgado; limpia `deleted_at`, `purge_after_at`, `deleted_by_user_id`; restaura visibilidad; registra `workout_revisions.action='restore'`. Restaura relaciones vigentes (sesión/ejercicios/series/attendance asociada si aplica) y recalcula indicadores/PRs/rachas afectados. Si hay conflicto de asistencia, se resuelve por regla de última intención válida y se registra.
 - **Eliminacion definitiva anticipada:** requiere accion autenticada del dueño + confirmacion explicita; no se permite por request ambiguo.
 - **Purga fisica (orden transaccional):**
-  1. Verificar autorización (owner) y estado (deleted/purge elegible).
-  2. Iniciar transacción.
-  3. Resolver/revincular relaciones de asistencia/recuperación: si el workout recuperó una inasistencia, invalidar/cancelar la recuperación activa y dejar la ausencia original coherente según regla de negocio; no borrar historial de asistencia original.
-  4. Eliminar `workout_sets` del workout.
-  5. Eliminar `workout_exercises` del workout.
-  6. Eliminar `workout_revisions` del workout que contengan payload personal/reconstruible (`before_json/after_json`, notas asociadas en snapshots) y cualquier revisión del workout no necesaria. **No conservar pesos, reps, ejercicios, notas, fotos, payloads o antes/después**.
-  7. Depurar/anular payloads pendientes de `sync_operations` que contengan contenido del workout (mantener solo tombstone mínimo no personal si es necesario para anti-resurrección).
-  8. Eliminar `workout_sessions`.
-  9. Confirmar transacción.
-  10. Invalidar/recalcular indicadores derivados y cachés afectados.
+    1. Verificar autorización (owner) y estado (deleted/purge elegible).
+    2. Iniciar transacción.
+    3. Resolver/revincular relaciones de asistencia/recuperación: si el workout recuperó una inasistencia, invalidar/cancelar la recuperación activa y dejar la ausencia original coherente según regla de negocio; no borrar historial de asistencia original.
+    4. Eliminar `workout_sets` del workout.
+    5. Eliminar `workout_exercises` del workout.
+    6. Eliminar `workout_revisions` del workout que contengan payload personal/reconstruible (`before_json/after_json`, notas asociadas en snapshots) y cualquier revisión del workout no necesaria. **No conservar pesos, reps, ejercicios, notas, fotos, payloads o antes/después**.
+    7. Depurar/anular payloads pendientes de `sync_operations` que contengan contenido del workout (mantener solo tombstone mínimo no personal si es necesario para anti-resurrección).
+    8. Eliminar `workout_sessions`.
+    9. Confirmar transacción.
+    10. Invalidar/recalcular indicadores derivados y cachés afectados.
 - **Auditoría mínima post-purga (DB-013):** no se guarda reconstrucción del entrenamiento. Solo se permite metadato mínimo justificado para seguridad/anti-resurrección sync (ej. tombstone de sync con `entity_type`, operación `purge/delete`, marca temporal, estado procesado), sin payload personal, sin valores de entrenamiento, sin identificadores personales innecesarios. Seudonimización/retención legal: pendiente de validación antes de producción.
 - **No se elimina:** cuenta usuario, rutinas/versiones/plantillas, catálogo de ejercicios, otros workouts, asistencia original.
 - **Fallo transaccional:** rollback completo; no queda borrado parcial.
