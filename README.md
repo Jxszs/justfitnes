@@ -6,8 +6,8 @@ Aplicación web responsive para planificar y registrar entrenamientos, con segui
 
 ## Estado
 
-- **Etapa actual:** JF-011 · Registro y guardado progresivo.
-- **Siguiente etapa:** JF-012 · Asistencia y recuperación.
+- **Etapa actual:** JF-012 · Asistencia y recuperación.
+- **Siguiente etapa:** JF-013 · Historial y correcciones.
 - **Base:** Laravel starter kit (Vue + Inertia + TypeScript) conservado.
 
 ## Stack (base validada)
@@ -115,3 +115,11 @@ Ejecuta `php artisan migrate` y compila con `npm run build`. Desde Inicio puedes
 Cada edición de serie se guarda primero en el navegador. La aplicación reintenta el envío mientras el registro está abierto y lo recupera al reabrirlo en la misma cuenta, dispositivo y dirección web. Espera la confirmación del servidor antes de cambiar de dispositivo. Si hay un conflicto, descarga las operaciones pendientes antes de recargar. No borres los datos del navegador mientras haya cambios sin enviar.
 
 Para abrir la aplicación, iniciar una sesión o confirmar cambios de estructura se necesita conexión. La sincronización offline completa y la combinación de conflictos quedan para JF-014. La asistencia se gestiona por separado en JF-012.
+
+## JF-012 · Asistencia y recuperación
+
+Ejecuta `php artisan migrate`. Los entrenamientos completos y parciales anteriores aportan asistencia. En Inicio, revisa las fechas pendientes. En Calendario puedes confirmar una falta, registrar presencia sin detalle o introducir el entrenamiento de un día anterior. Una cita pasada queda pendiente hasta tu respuesta. Solo se pueden reorganizar citas pendientes de la misma semana.
+
+Desde una falta confirmada, elige un día posterior en una semana guardada o vincula un entrenamiento libre posterior. La recuperación cuenta únicamente al terminarla o confirmar presencia. Puedes cancelarla antes de comenzar desde la cita original. Las sesiones preexistentes del destino se conservan.
+
+Los indicadores usan las sesiones del plan original de la semana, sin extras ni citas de recuperación duplicadas. Las parciales y recuperadas cuentan como cumplidas. En fecha original exige asistencia ese día. Las sesiones sin detalle no generan series ni cargas.

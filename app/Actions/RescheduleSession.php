@@ -14,9 +14,9 @@ class RescheduleSession
         throw ValidationException::withMessages(['action' => $message]);
     }
 
-    private function checkSession(\stdClass $s, string $today): void
+    private function checkSession(\stdClass $s, string $today, bool $retro = false): void
     {
-        if ($s->scheduled_date < $today || $s->completed_at !== null || ! in_array($s->planning_status, ['planned', 'rescheduled'], true)) {
+        if ($s->is_recovery_slot || (! $retro && $s->scheduled_date < $today) || ($retro && $s->scheduled_date > $today) || $s->completed_at !== null || ! in_array($s->planning_status, ['planned', 'rescheduled'], true)) {
             $this->reject('Solo puedes cambiar sesiones pendientes de hoy o de fechas futuras.');
         }
     }
@@ -52,7 +52,8 @@ class RescheduleSession
             $week = (clone $weeks)->where('id', $data['week'])->first();
             abort_if(! $week, 404);
             $to = $data['date'];
-            if ($week->is_locked || $week->revision !== (int) $data['revision'] || $to < $today || $to < $week->week_start_date || $to > $week->week_end_date) {
+            $retro = ($data['retrospective'] ?? false) && $data['action'] === 'move';
+            if ($week->is_locked || $week->revision !== (int) $data['revision'] || ($retro ? $to > $today : $to < $today) || $to < $week->week_start_date || $to > $week->week_end_date) {
                 $this->reject('Comprueba la fecha y recarga la semana. Puede haber cambios recientes o un bloqueo.');
             }
             $kind = $data['action'];
@@ -68,7 +69,7 @@ class RescheduleSession
                 $source = (clone $sessions)->where('id', $data['source'] ?? 0)->first();
                 abort_if(! $source, 404);
                 $from = $source->scheduled_date;
-                $this->checkSession($source, $today);
+                $this->checkSession($source, $today, $retro);
             }
             if ($kind !== 'move' && $dest->isNotEmpty()) {
                 $this->reject('Elige un día de descanso para añadir una sesión excepcional.');
@@ -82,7 +83,7 @@ class RescheduleSession
                     if (! $other || (! empty($data['target']) && (int) $data['target'] !== $other->id)) {
                         $this->reject('Selecciona la sesión de destino que quieres intercambiar.');
                     }
-                    $this->checkSession($other, $today);
+                    $this->checkSession($other, $today, $retro);
                     $kind = 'swap';
                     $target = $other->id;
                     $this->relocate($other, $week, $from, $source->scheduled_time, $source->order_index);
@@ -115,7 +116,7 @@ class RescheduleSession
             ]);
             DB::table('reschedule_events')->insert($this->identity($owner) + $audit + [
                 'source_scheduled_session_id' => $source?->id, 'target_scheduled_session_id' => $target,
-                'event_type' => $kind, 'before_date' => $from, 'after_date' => $to, 'occurred_at' => now(),
+                'event_type' => $kind, 'reason_code' => $retro ? 'retrospective' : 'user_request', 'before_date' => $from, 'after_date' => $to, 'occurred_at' => now(),
             ]);
         });
     }

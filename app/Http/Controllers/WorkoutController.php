@@ -16,8 +16,8 @@ class WorkoutController extends Controller
     {
         $user = $request->user();
         abort_if(! $user, 403);
-        $data = $request->validate(['slot' => 'nullable|integer|min:1', 'zone' => 'required|timezone', 'operation' => 'required|uuid']);
-        $id = $service->start($user, isset($data['slot']) ? (int) $data['slot'] : null, $user->preferences->timezone ?? $data['zone'], $data['operation']);
+        $data = $request->validate(['retrospective' => 'sometimes|boolean', 'slot' => 'nullable|integer|min:1', 'zone' => 'required|timezone', 'operation' => 'required|uuid']);
+        $id = $service->start($user, isset($data['slot']) ? (int) $data['slot'] : null, $user->preferences->timezone ?? $data['zone'], $data['operation'], $request->boolean('retrospective'));
 
         return to_route('workouts.show', $id);
     }
@@ -35,10 +35,10 @@ class WorkoutController extends Controller
             ->join('workout_exercises as e', 'e.id', '=', 's.workout_exercise_id')
             ->join('workout_sessions as w', 'w.id', '=', 'e.workout_session_id')
             ->where('w.user_id', $user->id)->where('w.session_template_id', $log->session_template_id)
-            ->whereIn('w.status', ['completed', 'partial'])->where('w.finished_at', '<=', $log->started_at)
+            ->whereIn('w.status', ['completed', 'partial'])->where('w.finished_at', '<=', $log->started_at)->where('w.started_on_local_date', '<=', $log->started_on_local_date)
             ->where('w.id', '<', $workout)->whereIn('e.exercise_id', $rows->pluck('exercise_id'))
             ->whereNull('s.deleted_at')->whereNull('e.deleted_at')->whereNull('w.deleted_at')->where('s.is_completed', true)
-            ->orderByDesc('w.finished_at')->orderByDesc('w.id')
+            ->orderByDesc('w.started_on_local_date')->orderByDesc('w.finished_at')->orderByDesc('w.id')
             ->select(['s.*', 'w.started_on_local_date as previous_date', 'e.order_index', 'e.exercise_id', 'e.exercise_variant_id', 'e.tracking_mode']);
         $previous = [];
         foreach ($history->cursor() as $entry) {

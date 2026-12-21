@@ -2,16 +2,22 @@
 import { useForm, usePage } from '@inertiajs/vue3';
 import { start } from '@/routes/workouts';
 import { operationId } from '@/composables/useWorkoutSync';
-const props = defineProps<{ slot?: number; status?: string }>();
+const props = defineProps<{
+    slot?: number;
+    status?: string;
+    retrospective?: boolean;
+}>();
 const settings = usePage().props.calendarSettings;
 const form = useForm({
     slot: props.slot ?? null,
+    retrospective: !!props.retrospective,
     zone:
         settings?.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone,
     operation: operationId(),
 });
 function launch() {
     form.slot = props.slot ?? null;
+    form.retrospective = !!props.retrospective;
     form.post(start.url(), {
         onSuccess: () => {
             form.operation = operationId();
@@ -32,7 +38,9 @@ function launch() {
                   ? 'Retomar'
                   : status === 'completed' || status === 'partial'
                     ? 'Ver registro'
-                    : 'Iniciar entrenamiento'
+                    : retrospective
+                      ? 'Registrar entrenamiento pasado'
+                      : 'Iniciar entrenamiento'
         }}
     </button>
     <span

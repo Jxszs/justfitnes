@@ -124,8 +124,8 @@ class ScheduleWeek
                     if ($before === $after) {
                         continue;
                     }
-                    if ($date < $today || $previous->contains(fn ($s) => ! in_array($s->planning_status, ['planned', 'rescheduled'], true) || $s->completed_at !== null)) {
-                        $this->reject('No se pueden modificar días pasados o sesiones ya iniciadas.');
+                    if ($date < $today || $previous->contains(fn ($s) => $s->is_recovery_slot || ! in_array($s->planning_status, ['planned', 'rescheduled'], true) || $s->completed_at !== null)) {
+                        $this->reject('No se pueden modificar días pasados, recuperaciones ni sesiones ya registradas.');
                     }
                     // Keep the original snapshot and identity when only the time or order changes.
                     foreach ($after as $order => [$id, $time]) {

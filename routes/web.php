@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AttendanceController;
 use App\Http\Controllers\ExerciseController;
 use App\Http\Controllers\RoutineController;
 use App\Http\Controllers\WeekController;
@@ -10,6 +11,7 @@ use Laravel\Fortify\Features;
 Route::inertia('/', 'Welcome', ['canRegister' => Features::enabled(Features::registration())])->name('home');
 
 Route::middleware(['auth', 'verified'])->group(function () {
+    Route::post('calendar/{slot}/attendance', [AttendanceController::class, 'store'])->whereNumber('slot')->name('attendance.store');
     Route::post('workouts', [WorkoutController::class, 'start'])->name('workouts.start');
     Route::get('workouts/{workout}', [WorkoutController::class, 'show'])->whereNumber('workout')->name('workouts.show');
     Route::patch('workouts/{workout}', [WorkoutController::class, 'change'])->whereNumber('workout')->name('workouts.change');

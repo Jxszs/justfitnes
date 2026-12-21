@@ -24,6 +24,7 @@ class WeekController extends Controller
         $end = $today->addDays(8)->toDateString();
 
         return Inertia::render('Dashboard', [
+            'unconfirmed' => DB::table('scheduled_sessions')->where('user_id', $user->id)->whereNull('deleted_at')->whereIn('planning_status', ['planned', 'rescheduled'])->where('scheduled_date', '<', $today->addDay()->toDateString())->orderByDesc('scheduled_date')->get(['id', 'scheduled_date']),
             'openLogs' => DB::table('workout_sessions')->where('user_id', $user->id)->whereNull('deleted_at')->whereIn('status', ['in_progress', 'paused'])->orderByDesc('id')->get(['id', 'name', 'status', 'started_on_local_date']),
             'recentLogs' => DB::table('workout_sessions')->where('user_id', $user->id)->whereNull('deleted_at')->whereIn('status', ['completed', 'partial'])->orderByDesc('finished_at')->limit(3)->get(['id', 'name', 'status', 'started_on_local_date']),
             'agenda' => DB::table('scheduled_sessions as s')->leftJoin('session_templates as t', 's.session_template_id', '=', 't.id')
@@ -71,10 +72,34 @@ class WeekController extends Controller
         }
         $month = [$date->startOfMonth()->toDateString(), $date->endOfMonth()->toDateString()];
         $markers = DB::table('scheduled_sessions as s')->join('weekly_plans as w', 'w.id', '=', 's.weekly_plan_id')
-            ->where('s.user_id', $user->id)->whereNull('s.deleted_at')->whereBetween('s.scheduled_date', $month)
-            ->get(['s.scheduled_date', 's.session_kind', 'w.week_kind']);
+            ->leftJoin('attendance_records as a', 'a.scheduled_session_id', '=', 's.id')->where('s.user_id', $user->id)->whereNull('s.deleted_at')->whereBetween('s.scheduled_date', $month)
+            ->get(['s.scheduled_date', 's.session_kind', 'w.week_kind', 's.planning_status', 'a.attendance_status']);
+
+        $records = DB::table('attendance_records as a')
+            ->leftJoin('attendance_recoveries as r', function ($join) {
+                $join->on('r.original_attendance_record_id', '=', 'a.id')->whereIn('r.status', ['planned', 'completed']);
+            })
+            ->where('a.user_id', $user->id)->whereIn('a.scheduled_session_id', $slots->pluck('id'))
+            ->get(['a.scheduled_session_id', 'a.attendance_status', 'a.workout_session_id', 'a.declared_completion', 'a.has_detail', 'r.status as recovery_status', 'r.recovered_on_date', 'r.recovery_workout_session_id'])->keyBy('scheduled_session_id');
+        foreach ($slots as $slot) {
+            $slot->attendance = $records->get($slot->id);
+        }
+        $free = DB::table('attendance_records as a')->join('workout_sessions as l', 'l.id', '=', 'a.workout_session_id')
+            ->leftJoin('attendance_recoveries as r', 'r.recovery_attendance_record_id', '=', 'a.id')
+            ->where('a.user_id', $user->id)->whereNull('a.scheduled_session_id')->whereNull('a.deleted_at')->whereNull('l.deleted_at')
+            ->orderByDesc('a.recorded_for_date')->get(['a.id', 'a.workout_session_id', 'a.recorded_for_date', 'l.name', 'l.status', 'r.id as recovery']);
+        $planned = DB::table('scheduled_sessions as s')->leftJoin('attendance_records as a', 'a.scheduled_session_id', '=', 's.id')
+            ->where('s.user_id', $user->id)->whereNull('s.deleted_at')->whereBetween('s.original_scheduled_date', $range)
+            ->whereNotIn('s.session_kind', ['extra', 'recovery'])->get(['s.original_scheduled_date', 'a.recorded_for_date', 'a.attendance_status']);
+        $metrics = [
+            'total' => $planned->count(),
+            'fulfilled' => $planned->whereIn('attendance_status', ['present', 'present_no_detail', 'recovered'])->count(),
+            'onDate' => $planned->filter(fn ($p) => in_array($p->attendance_status, ['present', 'present_no_detail'], true) && $p->recorded_for_date === $p->original_scheduled_date)->count(),
+            'recovered' => $planned->where('attendance_status', 'recovered')->count(),
+        ];
 
         return Inertia::render('Calendar', [
+            'metrics' => $metrics, 'freeLogs' => $free,
             'future' => $future, 'nextRevision' => $next?->revision, 'events' => $events, 'markers' => $markers, 'focus' => $date->toDateString(),
             'today' => $today, 'zone' => $zone, 'start' => $start->toDateString(), 'week' => $week, 'slots' => $slots,
             'options' => $scheduler->templates($user->id)->values(),
@@ -89,7 +114,7 @@ class WeekController extends Controller
         $data = $request->validate([
             'week' => 'required|integer', 'revision' => 'required|integer|min:1',
             'next_revision' => 'nullable|integer|min:1', 'zone' => 'required|timezone',
-            'date' => 'required|date_format:Y-m-d', 'action' => 'required|in:move,advance,extra,free,saved',
+            'date' => 'required|date_format:Y-m-d', 'retrospective' => 'sometimes|boolean', 'action' => 'required|in:move,advance,extra,free,saved',
             'source' => 'nullable|required_if:action,move,advance,extra|integer|min:1',
             'target' => 'nullable|integer|min:1', 'template' => 'nullable|required_if:action,saved|integer|min:1',
         ]);

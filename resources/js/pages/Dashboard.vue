@@ -20,6 +20,7 @@ type Workout = {
     started_on_local_date: string;
 };
 const props = defineProps<{
+    unconfirmed: { id: number; scheduled_date: string }[];
     openLogs: Workout[];
     recentLogs: Workout[];
     agenda: {
@@ -55,6 +56,11 @@ const today = computed(() => days.value.find((d) => d.active));
 const sessions = computed(() =>
     props.agenda.filter((s) => s.scheduled_date === today.value?.iso),
 );
+const pending = computed(() =>
+    props.unconfirmed.filter(
+        (s) => s.scheduled_date < (today.value?.iso ?? ''),
+    ),
+);
 </script>
 <template>
     <Head title="Inicio" />
@@ -70,6 +76,39 @@ const sessions = computed(() =>
             <span class="text-sm text-muted-foreground">{{ week.date }}</span>
         </header>
         <WeeklyOverview :days="days" />
+        <section v-if="pending.length" class="jf-card space-y-3">
+            <h2 class="font-bold">¿Entrenaste en estas fechas?</h2>
+            <p class="text-sm text-muted-foreground">
+                {{ pending.length }}
+                {{
+                    pending.length === 1
+                        ? 'sesión pendiente'
+                        : 'sesiones pendientes'
+                }}
+                de confirmar. No se marcarán faltas automáticamente.
+            </p>
+            <div class="flex flex-wrap gap-2">
+                <Link
+                    v-for="date in [
+                        ...new Set(pending.map((s) => s.scheduled_date)),
+                    ].slice(0, 5)"
+                    :key="date"
+                    class="rounded-lg border px-3 py-2 text-sm font-semibold"
+                    :href="
+                        calendar({
+                            query: {
+                                date,
+                                zone:
+                                    page.props.calendarSettings?.timezone ||
+                                    Intl.DateTimeFormat().resolvedOptions()
+                                        .timeZone,
+                            },
+                        })
+                    "
+                    >Revisar {{ date }} →</Link
+                >
+            </div>
+        </section>
         <section v-if="openLogs.length" class="jf-card space-y-3">
             <h2 class="font-bold">Entrenamientos pendientes</h2>
             <Link
@@ -102,7 +141,22 @@ const sessions = computed(() =>
                         class="text-2xl font-bold wrap-anywhere"
                     >
                         {{ s.scheduled_time?.slice(0, 5) }} {{ s.name }}
-                        <StartWorkout
+                        <span
+                            v-if="
+                                ['missed', 'recovered', 'attended'].includes(
+                                    s.planning_status,
+                                )
+                            "
+                            class="text-sm"
+                            >{{
+                                s.planning_status === 'attended'
+                                    ? 'Asistí sin detalle'
+                                    : s.planning_status === 'missed'
+                                      ? 'Inasistencia'
+                                      : 'Recuperada'
+                            }}</span
+                        ><StartWorkout
+                            v-else
                             :slot="s.id"
                             :status="s.planning_status"
                         />

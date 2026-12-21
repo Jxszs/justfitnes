@@ -3,7 +3,9 @@ import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
 import { computed, ref, onMounted } from 'vue';
 import { calendar, routines } from '@/routes';
 import { save } from '@/routes/planning';
-import StartWorkout from '@/components/StartWorkout.vue';
+import AttendancePanel from '@/components/AttendancePanel.vue';
+import type { Attendance, FreeLog } from '@/types/attendance';
+import { show } from '@/routes/workouts';
 import TrainingMonth from '@/components/TrainingMonth.vue';
 import RescheduleDialog from '@/components/RescheduleDialog.vue';
 const dialog = ref<InstanceType<typeof RescheduleDialog>>();
@@ -26,6 +28,7 @@ type Choice = {
     ends_on: string | null;
 };
 type Slot = {
+    attendance: Attendance | null;
     id: number;
     original_scheduled_date: string;
     session_kind: string;
@@ -77,7 +80,16 @@ const props = defineProps<{
     slots: Slot[];
     saved: string[];
     focus: string;
+    freeLogs: FreeLog[];
+    metrics: {
+        total: number;
+        fulfilled: number;
+        onDate: number;
+        recovered: number;
+    };
     markers: {
+        planning_status?: string;
+        attendance_status: string | null;
         scheduled_date: string;
         week_kind: string;
         session_kind: string;
@@ -268,7 +280,16 @@ const preview = computed(() => {
             :today="today"
             :start="start"
             :end="dates[6]"
-            :markers="markers"
+            :markers="[
+                ...markers,
+                ...freeLogs.map((l) => ({
+                    scheduled_date: l.recorded_for_date,
+                    session_kind: l.recovery ? 'recovery' : 'extra',
+                    week_kind: 'habitual',
+                    attendance_status: 'present',
+                })),
+            ]"
+            :local-today="today"
             @pick="go($event, false, true)"
         />
         <RescheduleDialog
@@ -361,6 +382,31 @@ const preview = computed(() => {
         </section>
         <p v-if="notice" role="status">{{ notice }}</p>
         <template v-if="!editing">
+            <section
+                v-if="metrics.total"
+                class="grid gap-3 rounded-xl border p-4 text-sm sm:grid-cols-2"
+            >
+                <div>
+                    Sesiones cumplidas
+                    <strong class="text-lg"
+                        >{{ metrics.fulfilled }} / {{ metrics.total }}</strong
+                    >
+                </div>
+                <div>
+                    En la fecha original
+                    <strong class="text-lg"
+                        >{{ metrics.onDate }} / {{ metrics.total }}</strong
+                    >
+                </div>
+                <p class="text-muted-foreground sm:col-span-2">
+                    Plan original de esta semana ·
+                    {{ metrics.recovered }}
+                    {{
+                        metrics.recovered === 1 ? 'recuperada' : 'recuperadas'
+                    }}. Las parciales cuentan como asistencia. Las extras no
+                    aumentan el cumplimiento.
+                </p>
+            </section>
             <details v-if="events.length" class="rounded-xl border p-4">
                 <summary class="cursor-pointer font-bold">
                     Cambios de agenda · {{ events.length }}
@@ -398,7 +444,24 @@ const preview = computed(() => {
                     >
                 </h3>
                 <div class="min-w-0 space-y-3 wrap-anywhere">
-                    <p v-if="!grouped[i].length" class="text-muted-foreground">
+                    <Link
+                        v-for="free in freeLogs.filter(
+                            (l) => l.recorded_for_date === date,
+                        )"
+                        :key="free.id"
+                        class="block rounded-xl border p-3 text-sm"
+                        :href="show.url(free.workout_session_id)"
+                        >✓ {{ free.name }} ·
+                        {{ free.status === 'partial' ? 'Parcial' : 'Completo' }}
+                        · {{ free.recovery ? 'Recuperación' : 'Extra' }} →</Link
+                    >
+                    <p
+                        v-if="
+                            !grouped[i].length &&
+                            !freeLogs.some((l) => l.recorded_for_date === date)
+                        "
+                        class="text-muted-foreground"
+                    >
                         {{ week ? 'Descanso' : 'Sin planificar' }}
                     </p>
                     <button
@@ -493,23 +556,18 @@ const preview = computed(() => {
                                 }}
                             </p>
                         </details>
-                        <StartWorkout
-                            v-if="
-                                date === today ||
-                                [
-                                    'in_progress',
-                                    'completed',
-                                    'partial',
-                                ].includes(slot.planning_status)
-                            "
-                            :slot="slot.id"
-                            :status="slot.planning_status"
+                        <AttendancePanel
+                            :slot="slot"
+                            @saved="notice = $event"
+                            :today="today"
+                            :zone="zone"
+                            :free="freeLogs"
                         />
                         <button
                             v-if="
                                 week &&
                                 !week.is_locked &&
-                                date >= today &&
+                                slot.session_kind !== 'recovery' &&
                                 !slot.completed_at &&
                                 ['planned', 'rescheduled'].includes(
                                     slot.planning_status,
@@ -518,7 +576,11 @@ const preview = computed(() => {
                             class="pill"
                             @click="dialog?.open(date, slot.id)"
                         >
-                            Reprogramar
+                            {{
+                                date < today
+                                    ? 'Reorganizar fechas pasadas'
+                                    : 'Reprogramar'
+                            }}
                         </button>
                     </div>
                 </div>
@@ -527,6 +589,13 @@ const preview = computed(() => {
                         week &&
                         !week.is_locked &&
                         date >= today &&
+                        grouped[i].every(
+                            (s) =>
+                                s.session_kind !== 'recovery' &&
+                                ['planned', 'rescheduled'].includes(
+                                    s.planning_status,
+                                ),
+                        ) &&
                         options.length
                     "
                     class="pill self-start justify-self-start"

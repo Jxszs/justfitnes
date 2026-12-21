@@ -70,6 +70,7 @@ const props = defineProps<{
         version: number;
         name: string;
         status: string;
+        execution_kind: string;
         started_at: string;
         started_on_local_date: string;
         resumed_at: string | null;
@@ -288,7 +289,13 @@ function end(action: string) {
             class="sticky top-0 z-10 space-y-2 rounded-xl border bg-card p-3 shadow-sm"
         >
             <div class="flex flex-wrap items-center justify-between gap-3">
-                <strong class="text-xl tabular-nums">{{ duration }}</strong
+                <strong
+                    v-if="log.execution_kind === 'retrospective'"
+                    class="text-sm"
+                    >Registro pasado · Sin duración medida</strong
+                ><strong v-else class="text-xl tabular-nums">{{
+                    duration
+                }}</strong
                 ><span
                     >{{ count }} / {{ all }}
                     {{

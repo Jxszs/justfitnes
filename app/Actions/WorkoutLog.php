@@ -21,9 +21,9 @@ class WorkoutLog
         return ['user_id' => $owner, 'ulid' => (string) Str::ulid(), 'created_at' => now(), 'updated_at' => now()];
     }
 
-    public function start(User $user, ?int $slotId, string $zone, string $operation): int
+    public function start(User $user, ?int $slotId, string $zone, string $operation, bool $retrospective = false): int
     {
-        return DB::transaction(function () use ($user, $slotId, $zone, $operation) {
+        return DB::transaction(function () use ($user, $slotId, $zone, $operation, $retrospective) {
             $owner = $user->id;
             DB::table('users')->where('id', $owner)->lockForUpdate()->first();
             $logs = DB::table('workout_sessions')->where('user_id', $owner);
@@ -41,8 +41,8 @@ class WorkoutLog
                 if ($existing) {
                     return $existing;
                 }
-                if ($slot->scheduled_date !== $today || $slot->completed_at || ! in_array($slot->planning_status, ['planned', 'rescheduled'], true)) {
-                    $this->reject('Solo puedes iniciar una sesión pendiente de hoy. Revisa el calendario.');
+                if (($slot->scheduled_date !== $today && (! $retrospective || $slot->scheduled_date > $today)) || $slot->completed_at || ! in_array($slot->planning_status, ['planned', 'rescheduled'], true)) {
+                    $this->reject('Selecciona una sesión pendiente de hoy o registra una fecha pasada desde Calendario.');
                 }
                 $plan = json_decode($slot->snapshot, true, 512, JSON_THROW_ON_ERROR);
                 DB::table('scheduled_sessions')->where('id', $slotId)->update(['planning_status' => 'in_progress', 'updated_at' => now()]);
@@ -50,9 +50,9 @@ class WorkoutLog
             }
             $id = DB::table('workout_sessions')->insertGetId($this->identity($owner) + [
                 'scheduled_session_id' => $slotId, 'session_template_id' => $slot?->session_template_id, 'routine_version_id' => $slot?->routine_version_id,
-                'name' => $plan['name'] ?? 'Entrenamiento libre', 'execution_kind' => $slot->session_kind ?? 'free',
+                'name' => $plan['name'] ?? 'Entrenamiento libre', 'execution_kind' => $slot && $slot->scheduled_date < $today ? 'retrospective' : ($slot->session_kind ?? 'free'),
                 'prior_planning_status' => $slot?->planning_status, 'started_at' => now(), 'local_timezone' => $zone,
-                'started_on_local_date' => $today, 'client_operation_id' => $operation, 'last_synced_at' => now(),
+                'started_on_local_date' => $slot->scheduled_date ?? $today, 'client_operation_id' => $operation, 'last_synced_at' => now(),
             ]);
             if ($slot) {
                 $targets = DB::table('scheduled_session_exercises')->where('scheduled_session_id', $slotId)->where('user_id', $owner)->whereNull('deleted_at')->orderBy('order_index')->get();
@@ -114,7 +114,7 @@ class WorkoutLog
                 }
                 $changes += ['status' => 'in_progress', 'resumed_at' => now()];
             } else {
-                if ($running) {
+                if ($running && $log->execution_kind !== 'retrospective') {
                     $changes['duration_seconds'] = $log->duration_seconds + max(0, now()->getTimestamp() - CarbonImmutable::parse($log->resumed_at ?? $log->started_at)->getTimestamp());
                 }
                 if ($action === 'pause') {
@@ -128,6 +128,9 @@ class WorkoutLog
                         ]);
                     }
                 }
+            }
+            if (in_array($action, ['completed', 'partial'], true)) {
+                (new Attendance)->finished($log, $action);
             }
             $query->update($changes);
             DB::table('workout_operations')->insert(['workout_session_id' => $id, 'operation_id' => $op, 'version' => $changes['version'], 'action' => $action, 'created_at' => now()]);

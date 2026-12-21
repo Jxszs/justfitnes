@@ -1,12 +1,15 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 const props = defineProps<{
+    localToday: string;
     focus: string;
     today: string;
     first: number;
     start: string;
     end: string;
     markers: {
+        planning_status?: string;
+        attendance_status: string | null;
         scheduled_date: string;
         session_kind: string;
         week_kind: string;
@@ -29,6 +32,25 @@ const cells = computed(() =>
         return {
             date,
             count: sessions.length,
+            present: sessions.some((s) =>
+                ['present', 'present_no_detail'].includes(
+                    s.attendance_status ?? '',
+                ),
+            ),
+            missed: sessions.some((s) => s.attendance_status === 'absent'),
+            recovered: sessions.some(
+                (s) =>
+                    s.attendance_status === 'recovered' ||
+                    (s.session_kind === 'recovery' && s.attendance_status),
+            ),
+            pending:
+                date < props.localToday &&
+                sessions.some(
+                    (s) =>
+                        !s.attendance_status &&
+                        s.planning_status !== 'in_progress',
+                ),
+
             adapted: sessions[0]?.week_kind === 'adapted',
             extra: sessions.some((s) => s.session_kind === 'extra'),
         };
@@ -88,6 +110,33 @@ const cells = computed(() =>
                 >
                     {{ i + 1 }}{{ cell.extra ? '+' : '' }}
                     <span
+                        v-if="
+                            cell.present ||
+                            cell.missed ||
+                            cell.recovered ||
+                            cell.pending
+                        "
+                        class="text-xs font-bold"
+                        ><span
+                            v-if="cell.present"
+                            class="text-emerald-600"
+                            title="Asistencia"
+                            >✓</span
+                        ><span
+                            v-if="cell.missed"
+                            class="text-red-600"
+                            title="Inasistencia"
+                            >×</span
+                        ><span
+                            v-if="cell.recovered"
+                            class="text-blue-500"
+                            title="Recuperación"
+                            >↻</span
+                        ><span v-if="cell.pending" title="Sin confirmar"
+                            >?</span
+                        ></span
+                    >
+                    <span
                         class="h-1.5 rounded-full"
                         :style="{ width: cell.count * 5 + 'px' }"
                         :class="cell.adapted ? 'bg-blue-500' : 'bg-emerald-500'"
@@ -96,8 +145,8 @@ const cells = computed(() =>
             </div>
             <p class="text-xs text-muted-foreground">
                 <span class="text-emerald-600">●</span> Habitual ·
-                <span class="text-blue-500">●</span> Adaptada · + Extra. Las
-                marcas indican sesiones programadas.
+                <span class="text-blue-500">●</span> Adaptada · + Extra · ✓
+                Asistencia · × Falta · ↻ Recuperación · ? Sin confirmar.
             </p>
         </div>
     </details>

@@ -3,6 +3,7 @@ import { useForm } from '@inertiajs/vue3';
 import { ref, computed } from 'vue';
 import { reschedule } from '@/routes/planning';
 type Appointment = {
+    session_kind: string;
     id: number;
     scheduled_date: string;
     scheduled_time: string | null;
@@ -34,6 +35,7 @@ const form = useForm({
     zone: '',
     date: '',
     action: '',
+    retrospective: false,
     source: null as number | null,
     target: null as number | null,
     template: null as number | null,
@@ -42,12 +44,14 @@ const source = computed(() => props.slots.find((s) => s.id === form.source));
 const at = (date: string) =>
     props.slots.filter((s) => s.scheduled_date === date);
 const pending = (s: Appointment) =>
-    !s.completed_at && ['planned', 'rescheduled'].includes(s.planning_status);
+    s.session_kind !== 'recovery' &&
+    !s.completed_at &&
+    ['planned', 'rescheduled'].includes(s.planning_status);
 const destination = computed(() => at(form.date));
 const possible = computed(() =>
     props.dates.filter(
         (d) =>
-            d >= props.today &&
+            (form.retrospective ? d <= props.today : d >= props.today) &&
             d !== source.value?.scheduled_date &&
             (!at(d).length || at(d).some(pending)),
     ),
@@ -67,6 +71,7 @@ function open(date: string, id?: number) {
         zone: props.zone,
         next_revision: props.nextRevision,
         action: id ? 'move' : '',
+        retrospective: !!id && date < props.today,
         source: id ?? null,
         date: id ? '' : date,
         target: null,
