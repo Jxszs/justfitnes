@@ -72,6 +72,11 @@ it('preserves the original absence and other sessions during recovery', function
     $this->assertDatabaseHas('attendance_records', ['attendance_status' => 'recovered', 'recorded_for_date' => '2027-01-04', 'absence_confirmed' => true]);
     $this->assertDatabaseHas('attendance_recoveries', ['recovery_workout_session_id' => $id, 'status' => 'completed', 'recovered_on_date' => '2027-01-05']);
     $this->assertDatabaseCount('workout_sessions', 1);
+    $legs = DB::table('scheduled_sessions')->where('scheduled_date', '2027-01-05')->where('is_recovery_slot', false)->value('id');
+    $this->post('/calendar/'.$legs.'/attendance', ['date' => '2027-01-05'] + attendanceInput('absent'))->assertSessionHasNoErrors();
+    $this->assertDatabaseHas('attendance_records', ['scheduled_session_id' => $legs, 'attendance_status' => 'absent', 'recorded_for_date' => '2027-01-05']);
+    $this->get('/dashboard')->assertInertia(fn (Assert $p) => $p->where('summary.dates', ['2027-01-05'])
+        ->where('summary.missed', ['2027-01-04', '2027-01-05']));
     $this->get('/calendar')->assertInertia(fn (Assert $p) => $p->where('metrics.total', 2)->where('metrics.fulfilled', 1)->where('metrics.onDate', 0)->where('metrics.recovered', 1)->where('week.week_kind', 'habitual'));
 });
 it('allows cancellation and rebooking but not cancellation once started', function () {

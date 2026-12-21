@@ -609,6 +609,14 @@ function end(action: string) {
                 <p v-else class="text-sm">
                     {{ values[s.id].done ? '✓ Confirmada' : 'Sin confirmar' }}
                 </p>
+                <button
+                    v-if="active && !values[s.id].done"
+                    class="pill"
+                    :disabled="locked || !online"
+                    @click="enqueue({ action: 'remove_set', set: s.id })"
+                >
+                    Quitar serie
+                </button>
             </div>
             <div v-if="active" class="flex flex-wrap gap-3">
                 <button

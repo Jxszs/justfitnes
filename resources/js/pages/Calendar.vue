@@ -63,6 +63,7 @@ type Week = {
     revision: number;
     id: number;
     name: string;
+    goal: string | null;
     week_kind: string;
     training_days: number;
     is_locked: number;
@@ -275,6 +276,19 @@ const preview = computed(() => {
                 {{ week ? 'Editar semana' : 'Planificar semana' }}
             </button>
         </header>
+        <section v-if="week && !editing" class="jf-card space-y-2">
+            <p class="font-semibold">
+                {{ week.name }} · hasta el {{ label(week.ends_on) }}
+            </p>
+            <p v-if="week.goal">{{ week.goal }}</p>
+            <button
+                v-if="dates[6] === week.ends_on"
+                class="pill"
+                @click="go(shift(week.ends_on, 1))"
+            >
+                Ver semana posterior al bloque
+            </button>
+        </section>
         <TrainingYear
             v-if="!editing"
             :focus="focus"

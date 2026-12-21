@@ -107,6 +107,8 @@ class WorkoutLog
             $changes = ['source_device_id' => $data['device'] ?? $log->source_device_id, 'version' => $log->version + 1, 'updated_at' => now(), 'last_synced_at' => now()];
             if ($action === 'set') {
                 $this->saveSet($log, $data);
+            } elseif ($action === 'remove_set') {
+                $this->removeSet($log, $data['set']);
             } elseif (in_array($action, ['add', 'replace', 'more'], true)) {
                 $this->exercise($log, $data);
             } elseif ($action === 'notes') {
@@ -178,7 +180,7 @@ class WorkoutLog
                 abort_if(! $variant, 404);
             }
             if ($row) {
-                if (DB::table('workout_sets')->where('workout_exercise_id', $row->id)->where('is_completed', true)->exists()) {
+                if (DB::table('workout_sets')->where('workout_exercise_id', $row->id)->where('is_completed', true)->whereNull('deleted_at')->exists()) {
                     $this->reject('Ya hay series confirmadas. Añade el nuevo ejercicio como extra.');
                 }
                 $originalSets = DB::table('workout_sets')->where('workout_exercise_id', $row->id)->whereNull('deleted_at');
@@ -200,6 +202,18 @@ class WorkoutLog
                 'set_purpose' => $data['purpose'] ?? 'work', 'is_extra' => $data['action'] !== 'replace' || (bool) ($row->is_extra ?? false),
             ]);
         }
+    }
+
+    private function removeSet(\stdClass $log, int $id): void
+    {
+        $set = DB::table('workout_sets as s')->join('workout_exercises as e', 'e.id', '=', 's.workout_exercise_id')
+            ->where('e.workout_session_id', $log->id)->where('s.id', $id)
+            ->whereNull('s.deleted_at')->whereNull('e.deleted_at')->first(['s.id', 's.is_completed']);
+        abort_if(! $set, 404);
+        if ($set->is_completed) {
+            $this->reject('Desmarca la serie antes de quitarla.');
+        }
+        DB::table('workout_sets')->where('id', $set->id)->update(['deleted_at' => now(), 'updated_at' => now()]);
     }
 
     /** @param array<string,mixed> $data */

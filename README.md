@@ -170,3 +170,7 @@ El [informe de auditoría](docs/23-auditoria-funcional-mvp.md) recoge seis obser
 ## JF-019 · Correcciones de la auditoría del MVP
 
 La vista mensual usa la fecha real de asistencia. Inicio respeta las semanas guardadas. Progreso usa la zona de la cuenta y el cronómetro respeta la opción de mostrar segundos. El registro admite pesos con coma o punto decimal. Las referencias de carga se conservan entre versiones comparables según los [criterios de JF-019](docs/23-auditoria-funcional-mvp.md#cierre-de-jf-019).
+
+## Cierre funcional del MVP personal
+
+Quitar una serie pendiente requiere conexión y conserva el objetivo programado. Inicio muestra ejercicios del plan completados y series confirmadas frente al objetivo en sesiones con detalle. Las extras y las asistencias sin detalle se muestran por separado. Calendario muestra el objetivo y la fecha de término del bloque. Desde la última semana se puede abrir la siguiente y planificar otro bloque con la misma rutina, editar sus objetivos en Rutinas o elegir otra. Los ciclos personalizados no semanales quedan para después del MVP.

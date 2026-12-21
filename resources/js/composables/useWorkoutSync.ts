@@ -345,9 +345,12 @@ export function useWorkoutSync<T>(
                         show.url(log.id),
                         {},
                         {
-                            preserveScroll: ['add', 'more', 'replace'].includes(
-                                entry.action,
-                            ),
+                            preserveScroll: [
+                                'add',
+                                'more',
+                                'replace',
+                                'remove_set',
+                            ].includes(entry.action),
                             replace: true,
                             preserveState: false,
                         },

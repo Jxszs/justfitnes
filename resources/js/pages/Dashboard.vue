@@ -31,6 +31,12 @@ const props = defineProps<{
             onDate: number;
             recovered: number;
         };
+        execution: {
+            exercises: number;
+            completedExercises: number;
+            sets: number;
+            completedSets: number;
+        };
         visits: number;
         completed: number;
         partial: number;
@@ -167,6 +173,32 @@ const details = computed(() => {
             label: 'Series de trabajo',
             value: s.sets + ' · ' + s.extraSets + ' extra',
         },
+        ...(s.execution.sets
+            ? [
+                  {
+                      label: 'Ejercicios del plan completados',
+                      value:
+                          s.execution.completedExercises +
+                          '/' +
+                          s.execution.exercises,
+                  },
+                  {
+                      label: 'Series del plan realizadas',
+                      value:
+                          s.execution.completedSets +
+                          '/' +
+                          s.execution.sets +
+                          ' · ' +
+                          (
+                              (100 * s.execution.completedSets) /
+                              s.execution.sets
+                          ).toLocaleString('es-CL', {
+                              maximumFractionDigits: 2,
+                          }) +
+                          ' %',
+                  },
+              ]
+            : []),
         { label: 'Volumen', value: s.volume.toLocaleString('es-CL') + ' kg' },
     ];
 });

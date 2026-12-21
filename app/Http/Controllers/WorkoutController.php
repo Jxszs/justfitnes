@@ -99,12 +99,12 @@ class WorkoutController extends Controller
             $request->merge(['weight' => str_replace(',', '.', $request->input('weight'))]);
         }
         $data = $request->validate([
-            'action' => 'required|in:set,more,add,replace,notes,pause,resume,completed,partial,discarded',
+            'action' => 'required|in:set,remove_set,more,add,replace,notes,pause,resume,completed,partial,discarded',
             'ended_at' => 'sometimes|integer|min:1', 'device' => 'sometimes|uuid', 'owner_user_id' => 'missing', 'user_id' => 'missing', 'version' => 'required|integer|min:1', 'operation' => 'required|uuid',
             'row' => 'required_if:action,more,replace|integer|min:1',
             'exercise' => 'required_if:action,add,replace|integer|min:1', 'variant' => 'nullable|integer|min:1',
             'purpose' => 'sometimes|in:work,warmup', 'reason' => 'nullable|string|max:200',
-            'set' => 'required_if:action,set|integer|min:1', 'done' => 'required_if:action,set|boolean',
+            'set' => 'required_if:action,set,remove_set|integer|min:1', 'done' => 'required_if:action,set|boolean',
             'weight' => ['nullable', 'regex:/^\d{1,5}(\.\d{1,3})?$/'],
             'unit' => 'required_if:action,set|in:kg,lb', 'reps' => 'nullable|integer|between:1,9999',
             'seconds' => 'nullable|integer|between:1,86400', 'distance' => 'nullable|numeric|decimal:0,3|min:0.001|max:99999',

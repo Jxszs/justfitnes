@@ -78,10 +78,29 @@ final class TrainingSummary
             }
         }
         $exercises = $sets->unique('id');
+        $targets = DB::table('workout_sessions as w')
+            ->join('attendance_records as a', 'a.workout_session_id', '=', 'w.id')
+            ->join('scheduled_session_exercises as target', 'target.scheduled_session_id', '=', 'w.scheduled_session_id')
+            ->leftJoin('workout_exercises as e', function ($join) {
+                $join->on('e.workout_session_id', '=', 'w.id')->on('e.order_index', '=', 'target.order_index')
+                    ->whereNull('e.deleted_at')->where('e.is_extra', false);
+            })
+            ->where('w.user_id', $owner)->whereBetween('w.started_on_local_date', $range)
+            ->whereIn('w.status', ['completed', 'partial'])->whereNull('w.deleted_at')
+            ->where('a.has_detail', true)->whereNull('a.deleted_at')->whereNull('target.deleted_at')
+            ->get(['target.target_sets_count as expected', 'e.id as performed_exercise']);
+        $confirmed = $sets->where('is_extra', false)->countBy('id');
+        $done = $targets->map(fn ($target) => min($target->expected, $confirmed->get($target->performed_exercise ?? 0, 0)));
+        $execution = [
+            'exercises' => $targets->count(),
+            'completedExercises' => $targets->filter(fn ($target, $i) => $done[$i] === (int) $target->expected)->count(),
+            'sets' => (int) $targets->sum('expected'),
+            'completedSets' => (int) $done->sum(),
+        ];
 
         return [
             'start' => $range[0], 'end' => $range[1],
-            'plan' => $this->plan($owner, $range),
+            'plan' => $this->plan($owner, $range), 'execution' => $execution,
             'dates' => $dates, 'missed' => $missed,
             'visits' => $present->count(),
             'withoutDetail' => $present->where('has_detail', false)->count(),

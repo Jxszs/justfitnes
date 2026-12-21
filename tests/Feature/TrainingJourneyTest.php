@@ -23,7 +23,7 @@ beforeEach(function () {
     ])->assertRedirect()->assertSessionHasNoErrors();
     $exercise = DB::table('exercises')->sole();
     $this->post('/routines', [
-        'name' => 'Fuerza', 'split' => 'PPL', 'base' => 0, 'sessions' => [['name' => 'Push A', 'rows' => [[
+        'name' => 'Fuerza', 'goal' => 'Énfasis en brazos', 'split' => 'PPL', 'base' => 0, 'sessions' => [['name' => 'Push A', 'rows' => [[
             'exercise' => $exercise->id, 'sets' => 2, 'min' => 8, 'weight' => 50, 'unit' => 'kg', 'distance_unit' => 'km',
         ]]]],
     ])->assertRedirect()->assertSessionHasNoErrors();
@@ -214,4 +214,22 @@ it('A04 compares only the same session in the source version', function (string 
 it('A06 passes the account timezone to monthly progress', function () {
     $this->get('/dashboard')->assertInertia(fn (Assert $p) => $p->where('calendarSettings.timezone', 'America/Santiago'));
     $this->get('/progress')->assertInertia(fn (Assert $p) => $p->where('calendarSettings.timezone', 'America/Santiago'));
+});
+
+it('removes an unconfirmed series without changing the weekly execution target', function () {
+    $this->post('/workouts', $this->start)->assertSessionHasNoErrors();
+    $id = DB::table('workout_sessions')->sole()->id;
+    $sets = DB::table('workout_sets')->orderBy('set_number')->pluck('id');
+    $data = ['set' => $sets[0], 'weight' => 52, 'unit' => 'kg', 'distance_unit' => 'km', 'done' => true, 'reps' => 8];
+    $this->patchJson('/workouts/'.$id, journeyOperation('set', 1) + $data)->assertOk();
+    $this->patchJson('/workouts/'.$id, journeyOperation('remove_set', 2) + ['set' => $sets[0]])->assertUnprocessable();
+    $remove = journeyOperation('remove_set', 2) + ['set' => $sets[1]];
+    $this->patchJson('/workouts/'.$id, $remove)->assertOk();
+    $this->patchJson('/workouts/'.$id, $remove)->assertOk()->assertJsonPath('version', 3);
+    $this->get('/workouts/'.$id)->assertInertia(fn (Assert $p) => $p->has('rows.0.sets', 1));
+    $this->patchJson('/workouts/'.$id, journeyOperation('partial', 3))->assertOk();
+    $this->get('/dashboard')->assertInertia(fn (Assert $p) => $p->where('summary.visits', 1)
+        ->where('summary.execution.exercises', 1)->where('summary.execution.completedExercises', 0)
+        ->where('summary.execution.sets', 2)->where('summary.execution.completedSets', 1));
+    $this->get('/calendar')->assertInertia(fn (Assert $p) => $p->where('week.goal', 'Énfasis en brazos')->where('week.ends_on', '2027-01-17'));
 });

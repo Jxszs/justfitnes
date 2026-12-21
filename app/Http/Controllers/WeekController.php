@@ -59,6 +59,9 @@ class WeekController extends Controller
             ->where('w.week_end_date', '>=', $date->toDateString())->first(['w.id', 'w.revision', 'w.week_start_date', 'w.week_kind', 'w.is_locked', 'w.training_period_id', 'p.name', 'p.ends_on', 'p.training_days', 'p.planning_mode', 'p.distribution', 'p.routine_id']);
         if ($week) {
             $start = CarbonImmutable::parse($week->week_start_date, 'UTC');
+            $version = DB::table('training_periods as p')->join('routine_versions as v', 'p.routine_version_id', '=', 'v.id')
+                ->where('p.id', $week->training_period_id)->value('v.snapshot');
+            $week->goal = $version ? (json_decode($version, true, 512, JSON_THROW_ON_ERROR)['goal'] ?? null) : null;
             $week->period_revision = DB::table('weekly_plans')->where('training_period_id', $week->training_period_id)->sum('revision');
         }
         $slots = $week ? DB::table('scheduled_sessions')->where('weekly_plan_id', $week->id)->where('user_id', $user->id)->whereNull('deleted_at')
