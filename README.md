@@ -71,3 +71,7 @@ npm run check
 - No usar migraciones destructivas en BD local.
 - No commitear `.env` ni archivos SQLite locales.
 - Ver `docs/` para decisiones y alcance del MVP.
+
+## JF-005 · Interfaz base
+
+Con Herd activo, abre [JustFit](http://justfitnes.test). Usa `npm run dev` durante el desarrollo o `npm run build` para compilar. El inicio muestra la semana actual. Las vistas deportivas son estados vacíos hasta conectar cada módulo. El tema Performance es provisional.

@@ -9,29 +9,27 @@ Fuente funcional: `Maestro-v1.txt`, `Revision-MVP.md`, `Trazabilidad-MVP.md` (D0
 
 ## Backlog por etapas
 
-| ID       | Prioridad | Estado                                  | Descripción                                                  | Dependencias           | Criterio de aceptación base                                                                                     |
-| -------- | --------- | --------------------------------------- | ------------------------------------------------------------ | ---------------------- | --------------------------------------------------------------------------------------------------------------- |
-| JF-001   | P0        | HECHO                                   | Diagnóstico de entorno y referencia técnica                  | -                      | Informe verificable del entorno                                                                                 |
-| JF-002   | P0        | HECHO                                   | Validación de base existente, documentación y repo Git local | JF-001                 | Base funcional + docs + commit inicial validado                                                                 |
-| JF-003   | P0        | HECHO                                   | Arquitectura modular y modelo de dominio (documentación)     | JF-002                 | Arquitectura, módulos, reglas, estados y docs coherentes; sin cambios funcionales                               |
-| JF-004   | P0        | HECHO (diseño, pendiente aprobación)    | Modelo relacional y diccionario de datos                     | JF-003                 | ERD/diccionario/índices/integridad/validación conceptual documentados; sin migraciones                          |
-| JF-004.1 | P0        | HECHO (auditoría/corrección documental) | Auditoría y corrección del modelo relacional                 | JF-004                 | DB-001..DB-011 resueltos, diccionario por columna, ERD/índices/validación/visores actualizados; sin migraciones |
-| JF-004.2 | P0        | PENDIENTE (aprobación final)            | Aprobación final del modelo físico antes de migraciones      | JF-004.1               | Jesús aprueba explícitamente el modelo corregido para iniciar migraciones                                       |
-| JF-005   | P1        | PENDIENTE                               | Identidad visual y tokens UI (branding base)                 | JF-003                 | Guía visual mínima y tokens Tailwind/documentados; sin rediseño funcional                                       |
-| JF-006   | P1        | PENDIENTE                               | Diseño de interfaces responsive (flujos MVP)                 | JF-004, JF-005         | Wireframes/flujos móvil-tablet-escritorio para planificación/registro/historial                                 |
-| JF-007   | P0        | PENDIENTE                               | Autenticación existente + perfil personal/preferencias       | JF-004                 | Perfil y preferencias (timezone/unidades/inicio semana) con pruebas y aislamiento                               |
-| JF-008   | P0        | PENDIENTE                               | Catálogo de ejercicios personalizado (T04)                   | JF-007                 | CRUD + archivo/restauración + aislamiento por usuario + pruebas                                                 |
-| JF-009   | P0        | PENDIENTE                               | Rutinas, divisiones y plantillas base (T05/T06 parcial)      | JF-008                 | Crear rutina/plantilla/ejercicios planificados; validaciones de estructura                                      |
-| JF-010   | P0        | PENDIENTE                               | Versionado de rutinas y alcance de edición (D03)             | JF-009                 | Versionar/publicar/restaurar; cambios no afectan historial                                                      |
-| JF-011   | P0        | PENDIENTE                               | Planificación y agenda automática (T07/D01/D02/D04 parcial)  | JF-010                 | Generar agenda sin duplicados; descansos y sesiones programadas                                                 |
-| JF-012   | P0        | PENDIENTE                               | Registro de entrenamiento en vivo (T08/D06/D08/D09)          | JF-011                 | Iniciar/pausar/reanudar/guardar series; precarga sin autocompletar                                              |
-| JF-013   | P0        | PENDIENTE                               | Cierre, asistencia y estados (T09/D05/D06/D13)               | JF-012                 | Cierre idempotente; completo/parcial/pendiente; asistencia consolidada                                          |
-| JF-014   | P0        | PENDIENTE                               | Historial y consultas (T10)                                  | JF-013                 | Historial por fecha; referencias comparables; sin datos ficticios                                               |
-| JF-015   | P0        | PENDIENTE                               | Correcciones auditables (T11/D07)                            | JF-014                 | Revisiones, papelera/restauración, recálculo de derivados afectados                                             |
-| JF-016   | P0        | PENDIENTE                               | Reprogramación/intercambio (T12/D04)                         | JF-011, JF-013         | Mover/intercambiar dentro de semana; excepciones controladas                                                    |
-| JF-017   | P1        | PENDIENTE                               | Dashboard personal/resumen (T13)                             | JF-014, JF-016         | Resumen de hoy/semana/pendientes coherente con estados                                                          |
-| JF-018   | P0        | PENDIENTE                               | Sincronización local/servidor básica (D10)                   | JF-012, JF-013         | Cola local, idempotencia, recuperación, conflictos controlados                                                  |
-| JF-019   | P0        | PENDIENTE                               | Validación integral MVP (T14)                                | JF-015, JF-017, JF-018 | Recorrido completo con evidencia, permisos y regresión                                                          |
+| ID       | Prioridad | Estado                                  | Descripción                                                  | Dependencias   | Criterio de aceptación base                                                                                     |
+| -------- | --------- | --------------------------------------- | ------------------------------------------------------------ | -------------- | --------------------------------------------------------------------------------------------------------------- |
+| JF-001   | P0        | HECHO                                   | Diagnóstico de entorno y referencia técnica                  | -              | Informe verificable del entorno                                                                                 |
+| JF-002   | P0        | HECHO                                   | Validación de base existente, documentación y repo Git local | JF-001         | Base funcional + docs + commit inicial validado                                                                 |
+| JF-003   | P0        | HECHO                                   | Arquitectura modular y modelo de dominio (documentación)     | JF-002         | Arquitectura, módulos, reglas, estados y docs coherentes; sin cambios funcionales                               |
+| JF-004   | P0        | HECHO (diseño, pendiente aprobación)    | Modelo relacional y diccionario de datos                     | JF-003         | ERD/diccionario/índices/integridad/validación conceptual documentados; sin migraciones                          |
+| JF-004.1 | P0        | HECHO (auditoría/corrección documental) | Auditoría y corrección del modelo relacional                 | JF-004         | DB-001..DB-011 resueltos, diccionario por columna, ERD/índices/validación/visores actualizados; sin migraciones |
+| JF-004.2 | P0        | HECHO documental                        | Cierre del diseño                                            | JF-004.1       | Validar el esquema al implementar cada módulo                                                                   |
+| JF-005   | P0        | HECHO                                   | Interfaz responsive provisional                              | JF-004.2       | Acceso, navegación, estados vacíos y pruebas                                                                    |
+| JF-006   | P0        | PENDIENTE                               | Autenticación, perfil y preferencias (T03)                   | JF-005         | A03                                                                                                             |
+| JF-007   | P0        | PENDIENTE                               | Catálogo de ejercicios                                       | JF-006         | A04                                                                                                             |
+| JF-008   | P0        | PENDIENTE                               | Rutinas y plantillas                                         | JF-007         | A05, A06                                                                                                        |
+| JF-009   | P0        | PENDIENTE                               | Planificación semanal                                        | JF-008         | A07                                                                                                             |
+| JF-010   | P0        | PENDIENTE                               | Calendario y reprogramación                                  | JF-009         | A12                                                                                                             |
+| JF-011   | P0        | PENDIENTE                               | Registro y guardado progresivo                               | JF-010         | A08                                                                                                             |
+| JF-012   | P0        | PENDIENTE                               | Asistencia y recuperación                                    | JF-011         | A09                                                                                                             |
+| JF-013   | P0        | PENDIENTE                               | Historial y correcciones                                     | JF-012         | A10, A11                                                                                                        |
+| JF-014   | P0        | PENDIENTE                               | Sincronización offline                                       | JF-011         | D10                                                                                                             |
+| JF-015   | P1        | PENDIENTE                               | Dashboard con datos reales                                   | JF-013         | A13                                                                                                             |
+| JF-016   | P0        | PENDIENTE                               | Pruebas integrales                                           | JF-014, JF-015 | A14                                                                                                             |
+| JF-017   | P1        | PENDIENTE                               | Refinamiento visual                                          | JF-016         | Revisar flujos responsive                                                                                       |
 
 ## Mapeo con trazabilidad previa (Maestro/Revisión)
 
@@ -76,30 +74,6 @@ Fuente funcional: `Maestro-v1.txt`, `Revision-MVP.md`, `Trazabilidad-MVP.md` (D0
 - D05: confirmación final del ejemplo Pull/Legs y significado exacto de "día 2" en narrativa.
 - D10: política técnica final de merge por campo/conflicto.
 
-## Próxima tarea recomendada
+## Siguiente etapa
 
-**JF-005 (identidad visual) o JF-007 (perfil/preferencias)** según prioridad de producto; pero antes de implementar migraciones de JF-004 se requiere aprobación explícita del modelo físico.
-
-
-## Hoja de ruta aprobada (actualizada JF-004.2)
-
-- JF-001 Diagnóstico entorno: HECHO.
-- JF-002 Configuración tecnológica/Git: HECHO.
-- JF-003 Arquitectura modular: HECHO.
-- JF-004 Diseño relacional: HECHO documental.
-- JF-004.1 Auditoría modelo: HECHO documental.
-- JF-004.2 Correcciones finales diseño: HECHO documental (este commit).
-- JF-005 Identidad visual y branding: PENDIENTE (siguiente).
-- JF-006 Prototipos UI responsive: PENDIENTE.
-- JF-007 Auth/perfil/preferencias + primeras migraciones propias: PENDIENTE.
-- JF-008 Catálogo ejercicios + migraciones catálogo: PENDIENTE.
-- JF-009 Rutinas/plantillas/versionado + migraciones planificación base: PENDIENTE.
-- JF-010 Calendario/programación + migraciones agenda: PENDIENTE.
-- JF-011 Registro/ejecución entrenamientos + migraciones ejecución (guardar progreso desde inicio): PENDIENTE.
-- JF-012 Asistencia y recuperación: PENDIENTE.
-- JF-013 Historial y correcciones: PENDIENTE.
-- JF-014 Guardado local y sincronización: PENDIENTE.
-- JF-015 Dashboard personal: PENDIENTE.
-- JF-016 Pruebas integrales MVP: PENDIENTE.
-
-Nota: migraciones se desarrollan progresivamente con cada módulo; no hay big-bang previo.
+JF-006. Priorizar el MVP funcional y crear las migraciones por módulo tras revisar su diseño. La identidad definitiva se aplaza a JF-017.
