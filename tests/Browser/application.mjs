@@ -1,8 +1,14 @@
 import assert from 'node:assert/strict';
 import { execFileSync, execSync, spawn } from 'node:child_process';
 import { randomUUID, randomBytes } from 'node:crypto';
-import { mkdtempSync, rmSync, writeFileSync, existsSync } from 'node:fs';
-import { join } from 'node:path';
+import {
+    mkdirSync,
+    mkdtempSync,
+    rmSync,
+    writeFileSync,
+    existsSync,
+} from 'node:fs';
+import { join, relative } from 'node:path';
 import { tmpdir } from 'node:os';
 import { createServer } from 'node:net';
 import { once } from 'node:events';
@@ -18,7 +24,7 @@ async function freePort() {
     return port;
 }
 
-export async function application(t) {
+export async function application(t, { production = false } = {}) {
     assert.ok(
         existsSync('public/build/manifest.json'),
         'Ejecuta npm run build antes de probar',
@@ -28,14 +34,21 @@ export async function application(t) {
     }).trim();
     const dir = mkdtempSync(join(tmpdir(), 'justfit-browser-'));
     t.after(() => rmSync(dir, { recursive: true, force: true, maxRetries: 3 }));
+    mkdirSync(join(dir, 'views'));
     const host = '127.0.0.1:' + (await freePort());
     const password = randomUUID();
+    // Laravel resolves cache paths relative to the project unless they start with a slash.
+    const cachePath = (name) =>
+        process.platform === 'win32'
+            ? relative(process.cwd(), join(dir, name))
+            : join(dir, name);
     const env = {
         ...process.env,
-        APP_ENV: 'browser',
+        APP_ENV: production ? 'production' : 'browser',
+        APP_DEBUG: 'false',
         APP_URL: 'http://' + host,
         APP_KEY: 'base64:' + randomBytes(32).toString('base64'),
-        APP_CONFIG_CACHE: join(dir, 'config.php'),
+        APP_CONFIG_CACHE: cachePath('config.php'),
         DB_CONNECTION: 'sqlite',
         DB_DATABASE: join(dir, 'test.sqlite'),
         DB_URL: '',
@@ -46,6 +59,23 @@ export async function application(t) {
         MAIL_MAILER: 'array',
         QUEUE_CONNECTION: 'sync',
         LOG_CHANNEL: 'stderr',
+        ...(production
+            ? {
+                  JUSTFIT_RELEASE_TEST: '1',
+                  APP_URL: 'https://justfit.example.test',
+                  INERTIA_SSR_ENABLED: 'false',
+                  MAIL_HOST: 'smtp.example.test',
+                  APP_ROUTES_CACHE: cachePath('routes.php'),
+                  VIEW_COMPILED_PATH: join(dir, 'views'),
+                  SESSION_DRIVER: 'database',
+                  SESSION_COOKIE: 'justfit-release-session',
+                  SESSION_SECURE_COOKIE: 'true',
+                  SESSION_HTTP_ONLY: 'true',
+                  SESSION_SAME_SITE: 'lax',
+                  MAIL_MAILER: 'smtp',
+                  MAIL_FROM_ADDRESS: 'justfit@example.test',
+              }
+            : {}),
     };
     writeFileSync(env.DB_DATABASE, '');
     execFileSync(php, ['artisan', 'migrate', '--force', '--no-interaction'], {
@@ -74,13 +104,14 @@ export async function application(t) {
         server.kill();
         await stopped;
     });
+    const baseURL = 'http://' + host;
     for (let i = 0; i < 60; i++) {
         if (server.exitCode !== null)
             throw Error('Servidor de prueba detenido');
-        const response = await fetch(env.APP_URL + '/login', {
+        const response = await fetch(baseURL + '/login', {
             signal: AbortSignal.timeout(3000),
         }).catch(() => null);
-        if (response?.ok) return { baseURL: env.APP_URL, password };
+        if (response?.ok) return { baseURL, password, env, php, dir };
         await delay(100);
     }
     throw Error('No se pudo iniciar Laravel en el puerto temporal');

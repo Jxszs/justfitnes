@@ -66,8 +66,10 @@
             "npm run check",
             "npm run types:check",
             "@test",
-            "npm run test:browser"
+            "npm run test:browser",
+            "@test:production"
         ],
+        "test:production": "node --test tests/Browser/production.test.mjs",
         "types:check": [
             "phpstan analyse --memory-limit=1G"
         ],

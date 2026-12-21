@@ -33,6 +33,7 @@ Fuente funcional: `Maestro-v1.txt`, `Revision-MVP.md`, `Trazabilidad-MVP.md` (D0
 | JF-018   | P0        | COMPLETADO                              | Auditoría funcional del MVP                                  | JF-017         | [Informe y pruebas](23-auditoria-funcional-mvp.md)                                                              |
 | JF-019   | P0        | COMPLETADO                              | Corregir discrepancias del MVP                               | JF-018         | [Correcciones y criterios](23-auditoria-funcional-mvp.md#cierre-de-jf-019)                                      |
 | JF-020   | P0        | COMPLETADO                              | Pruebas de uso móvil                                         | JF-019         | [Validación física sin duplicados](24-pruebas-moviles.md)                                                       |
+| JF-021   | P0        | COMPLETADO                              | Preparación para producción                                  | JF-020         | [Configuración y ensayo de restauración](25-preparacion-produccion.md)                                          |
 
 ## Mapeo con trazabilidad previa (Maestro/Revisión)
 
