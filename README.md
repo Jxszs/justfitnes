@@ -6,8 +6,8 @@ Aplicación web responsive para planificar y registrar entrenamientos, con segui
 
 ## Estado
 
-- **Etapa actual:** JF-013 · Historial y correcciones.
-- **Siguiente etapa:** JF-014 · Sincronización offline.
+- **Etapa actual:** JF-014 · Sincronización offline.
+- **Siguiente etapa:** JF-015 · Dashboard con datos reales.
 - **Base:** Laravel starter kit (Vue + Inertia + TypeScript) conservado.
 
 ## Stack (base validada)
@@ -129,3 +129,13 @@ Los indicadores usan las sesiones del plan original de la semana, sin extras ni 
 Ejecuta `php artisan migrate`. En Historial puedes filtrar entrenamientos, corregir sesiones y series, consultar los valores anteriores y posteriores y revisar asistencias sin detalle. Las correcciones actualizan los indicadores sin cambiar la plantilla.
 
 La papelera excluye el entrenamiento de las estadísticas. Si la cita se ocupó, puedes restaurarlo como libre. La eliminación definitiva requiere confirmación. Para procesar vencimientos de 30 días, mantén activo el programador de Laravel (`php artisan schedule:work` en local). La tarea diaria ejecuta `php artisan workouts:purge-expired`.
+
+## JF-014 · Sincronización offline
+
+Abre el entrenamiento con conexión y carga los ejercicios y series que usarás. Si pierdes la señal puedes seguir registrando las series cargadas y notas, confirmar o finalizar. El cierre queda pendiente y conserva la hora indicada por el dispositivo si está dentro del intervalo válido. Iniciar sesiones, abrir páginas, pausar, añadir series y cambiar ejercicios requieren conexión.
+
+El navegador guarda la cola en localStorage por cuenta y entrenamiento. Usa un dispositivo de confianza. No borres los datos del sitio mientras haya pendientes. Con la sesión abierta se reintenta al recuperar la conexión y cada 12 segundos. Si cierras la página, vuelve a Inicio con conexión en el mismo navegador y cuenta y abre el aviso para sincronizar o descargar el borrador.
+
+Los cambios independientes se combinan. Si difieren dos ediciones del mismo campo, elige qué valor conservar. Se revisan juntas la carga y su unidad. Si el entrenamiento se cerró en otro dispositivo, descarga la copia y revisa las correcciones en Historial. No se reabre ni se restaura automáticamente. El descarte local elimina solo el borrador de este navegador.
+
+Las pruebas de combinación se ejecutan con `npm run check` (Node 22.6 o posterior con soporte para TypeScript).

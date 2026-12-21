@@ -15,7 +15,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('calendar/{slot}/attendance', [AttendanceController::class, 'store'])->whereNumber('slot')->name('attendance.store');
     Route::post('workouts', [WorkoutController::class, 'start'])->name('workouts.start');
     Route::get('workouts/{workout}', [WorkoutController::class, 'show'])->whereNumber('workout')->name('workouts.show');
-    Route::patch('workouts/{workout}', [WorkoutController::class, 'change'])->whereNumber('workout')->name('workouts.change');
+    Route::patch('workouts/{workout}', [WorkoutController::class, 'change'])->whereNumber('workout')->middleware('throttle:120,1')->name('workouts.change');
     Route::get('dashboard', [WeekController::class, 'dashboard'])->name('dashboard');
     Route::get('routines', [RoutineController::class, 'index'])->name('routines');
     Route::post('routines', [RoutineController::class, 'save'])->name('plans.store');

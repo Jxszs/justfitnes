@@ -4,6 +4,7 @@ import { Head, Link } from '@inertiajs/vue3';
 import { dashboard, exercises, history } from '@/routes';
 import { useWorkoutSync } from '@/composables/useWorkoutSync';
 
+import type { Snapshot } from '@/lib/workoutMerge';
 type Value = number | null | '';
 type Actual = {
     actual_weight_milli: number | null;
@@ -63,7 +64,7 @@ type Input = {
     notes: string | null;
     copied: boolean;
 };
-const props = defineProps<{
+type WorkoutData = {
     log: {
         id: number;
         user_id: number;
@@ -73,6 +74,7 @@ const props = defineProps<{
         execution_kind: string;
         started_at: string;
         started_on_local_date: string;
+        last_synced_at: string | null;
         resumed_at: string | null;
         duration_seconds: number;
         notes: string | null;
@@ -86,7 +88,8 @@ const props = defineProps<{
     }[];
     unit: string;
     distanceUnit: string;
-}>();
+};
+const props = defineProps<WorkoutData>();
 const labels: Record<string, string> = {
     in_progress: 'En curso',
     paused: 'En pausa',
@@ -120,39 +123,57 @@ const duration = computed(() => {
         .join(':');
 });
 const values = ref<Record<number, Input>>({});
-for (const row of props.rows)
-    for (const s of row.sets) {
-        const copy = !!s.previous && s.version === 1 && !finished.value;
-        const a = copy && s.previous ? s.previous : s;
-        values.value[s.id] = {
-            set: s.id,
-            weight:
-                a.actual_weight_milli === null
-                    ? null
-                    : a.actual_weight_milli / 1000,
-            unit:
-                a.actual_weight_unit ??
-                s.planned_weight_unit ??
-                props.catalog.find((c) => c.id === row.exercise_id)
-                    ?.default_weight_unit ??
-                props.unit,
-            reps: a.actual_reps,
-            seconds: a.actual_duration_seconds,
-            distance: a.actual_distance,
-            distance_unit:
-                a.actual_distance_unit ??
-                s.planned_distance_unit ??
-                props.distanceUnit,
-            load: a.actual_load_type ?? 'external',
-            scope: a.actual_load_scope ?? 'total',
-            side: a.side ?? 'both',
-            failure: !!s.reached_failure,
-            notes: s.notes,
-            done: !!s.is_completed,
-            copied: copy || !!s.is_precopied,
-        };
-    }
+function snapshot(source: WorkoutData): Snapshot {
+    const result: Snapshot = {
+        notes: { action: 'notes', notes: source.log.notes },
+    };
+    for (const row of source.rows)
+        for (const s of row.sets) {
+            const copy =
+                !!s.previous &&
+                s.version === 1 &&
+                ['in_progress', 'paused'].includes(source.log.status);
+            const a = copy && s.previous ? s.previous : s;
+            result[s.id] = {
+                action: 'set',
+                set: s.id,
+                weight:
+                    a.actual_weight_milli === null
+                        ? null
+                        : a.actual_weight_milli / 1000,
+                unit:
+                    a.actual_weight_unit ??
+                    s.planned_weight_unit ??
+                    source.catalog.find((c) => c.id === row.exercise_id)
+                        ?.default_weight_unit ??
+                    source.unit,
+                reps: a.actual_reps,
+                seconds: a.actual_duration_seconds,
+                distance: a.actual_distance,
+                distance_unit:
+                    a.actual_distance_unit ??
+                    s.planned_distance_unit ??
+                    source.distanceUnit,
+                load: a.actual_load_type ?? 'external',
+                scope: a.actual_load_scope ?? 'total',
+                side: a.side ?? 'both',
+                failure: !!s.reached_failure,
+                notes: s.notes,
+                done: !!s.is_completed,
+                copied: copy || !!s.is_precopied,
+            };
+        }
+
+    return result;
+}
+const initial = snapshot(props);
+for (const item of Object.values(initial))
+    if (item.set) values.value[item.set] = { ...item } as unknown as Input;
 const {
+    choices,
+    resolve,
+    online,
+    lastSync,
     enqueue,
     flush,
     status,
@@ -163,9 +184,9 @@ const {
     conflict,
     download,
     reload,
-} = useWorkoutSync(props.log, (item) => {
+} = useWorkoutSync(props.log, initial, snapshot, (item) => {
     if (item.action === 'set' && item.set && values.value[item.set])
-        Object.assign(values.value[item.set], item);
+        values.value[item.set] = { ...item } as unknown as Input;
     if (item.action === 'notes') notes.value = String(item.notes ?? '');
 });
 const count = computed(
@@ -268,7 +289,7 @@ function end(action: string) {
                       ' series confirmadas? Las pendientes no se contarán.',
         )
     )
-        enqueue({ action });
+        enqueue({ action, ended_at: Math.floor(Date.now() / 1000) });
 }
 </script>
 <template>
@@ -305,7 +326,7 @@ function end(action: string) {
                 <button
                     v-if="!finished"
                     class="pill"
-                    :disabled="locked"
+                    :disabled="locked || !online"
                     @click="enqueue({ action: active ? 'pause' : 'resume' })"
                 >
                     {{ active ? 'Pausar' : 'Continuar' }}
@@ -322,21 +343,70 @@ function end(action: string) {
                 class="text-xs text-muted-foreground"
                 role="status"
             >
-                {{ status }}
+                {{ online ? 'En línea' : 'Sin conexión' }} · {{ status }} ·
+                Pendientes: {{ pending }}
+                <span v-if="lastSync">
+                    · Última sincronización: {{ lastSync }}</span
+                >
                 <button
-                    v-if="pending && !busy && !conflict"
+                    v-if="online && pending && !busy && !conflict"
                     class="underline"
                     @click="flush"
                 >
                     Reintentar
                 </button>
             </p>
+            <p v-if="!online && active" class="text-sm">
+                Puedes registrar las series cargadas y tus notas. Para pausar,
+                añadir o sustituir ejercicios necesitas conexión. Si finalizas,
+                el cierre se enviará al reconectar.
+            </p>
             <p v-if="error" role="alert" class="text-sm text-destructive">
                 {{ error }}
             </p>
-            <div v-if="conflict" class="flex flex-wrap gap-3 text-sm">
+
+            <section
+                v-if="choices.length"
+                class="space-y-3 rounded-lg border p-3 text-sm"
+            >
+                <h2>Elige qué valores conservar</h2>
+                <fieldset v-for="c in choices" :key="c.id" class="break-words">
+                    <legend>{{ c.label }}</legend>
+                    <label class="block"
+                        ><input
+                            v-model="c.useLocal"
+                            type="radio"
+                            :value="true"
+                            :name="c.id"
+                        />
+                        Este dispositivo · {{ c.local }}</label
+                    >
+                    <label class="block"
+                        ><input
+                            v-model="c.useLocal"
+                            type="radio"
+                            :value="false"
+                            :name="c.id"
+                        />
+                        Servidor · {{ c.remote }}</label
+                    >
+                </fieldset>
+                <button
+                    class="jf-action"
+                    :disabled="choices.some((c) => c.useLocal === undefined)"
+                    @click="resolve"
+                >
+                    Aplicar y sincronizar
+                </button>
+            </section>
+            <div
+                v-if="conflict || pending"
+                class="flex flex-wrap gap-3 text-sm"
+            >
                 <button @click="download">Descargar cambios locales</button
-                ><button @click="reload">Recargar servidor</button>
+                ><button v-if="conflict" :disabled="!online" @click="reload">
+                    Recargar servidor
+                </button>
             </div>
         </div>
         <p v-if="paused">
@@ -364,7 +434,7 @@ function end(action: string) {
                 <button
                     v-if="active && !row.sets.some((s) => values[s.id].done)"
                     class="pill"
-                    :disabled="locked"
+                    :disabled="locked || !online"
                     @click="choose(row.id)"
                 >
                     Sustituir
@@ -527,7 +597,7 @@ function end(action: string) {
             <div v-if="active" class="flex flex-wrap gap-3">
                 <button
                     class="pill"
-                    :disabled="locked"
+                    :disabled="locked || !online"
                     @click="
                         enqueue({
                             action: 'more',
@@ -539,7 +609,7 @@ function end(action: string) {
                     + Serie</button
                 ><button
                     class="pill"
-                    :disabled="locked"
+                    :disabled="locked || !online"
                     @click="
                         enqueue({
                             action: 'more',
@@ -553,7 +623,11 @@ function end(action: string) {
             </div>
         </article>
         <div v-if="active" class="flex flex-wrap gap-3">
-            <button class="pill" :disabled="locked" @click="choose(null)">
+            <button
+                class="pill"
+                :disabled="locked || !online"
+                @click="choose(null)"
+            >
                 + Añadir ejercicio</button
             ><Link
                 v-if="!catalog.length"
@@ -593,7 +667,7 @@ function end(action: string) {
                 <button
                     v-if="active"
                     class="pill"
-                    :disabled="locked"
+                    :disabled="locked || !online"
                     @click="enqueue({ action: 'pause' })"
                 >
                     Dejar pendiente
@@ -663,7 +737,10 @@ function end(action: string) {
                         placeholder="Máquina ocupada"
                 /></label>
                 <div class="flex gap-4">
-                    <button class="jf-action" :disabled="!choice || locked">
+                    <button
+                        class="jf-action"
+                        :disabled="!choice || locked || !online"
+                    >
                         Aplicar</button
                     ><button type="button" @click="picker?.close()">
                         Cancelar

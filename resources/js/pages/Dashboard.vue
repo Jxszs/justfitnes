@@ -9,7 +9,7 @@ import {
 import DashboardCard from '@/components/DashboardCard.vue';
 import { useTrainingWeek } from '@/composables/useTrainingWeek';
 import WeeklyOverview from '@/components/WeeklyOverview.vue';
-import { computed } from 'vue';
+import { computed, ref, onMounted, onUnmounted } from 'vue';
 import { history, calendar } from '@/routes';
 import StartWorkout from '@/components/StartWorkout.vue';
 import { show } from '@/routes/workouts';
@@ -36,7 +36,49 @@ const props = defineProps<{
         week_kind: string;
     }[];
 }>();
+import { exportDraft } from '@/composables/useWorkoutSync';
 const page = usePage();
+function manage(id: number, discard = false) {
+    const key = 'justfit:workout:' + page.props.auth.user.id + ':' + id;
+    const raw = localStorage.getItem(key);
+    if (!raw) return scan();
+    if (!discard) return exportDraft(id, raw);
+    if (
+        window.confirm(
+            '¿Eliminar este borrador local? Se perderán los cambios que aún no se enviaron.',
+        ) &&
+        raw === localStorage.getItem(key)
+    ) {
+        localStorage.removeItem(key);
+        scan();
+    }
+}
+const drafts = ref<{ id: number; count: number }[]>([]);
+function scan() {
+    const prefix = 'justfit:workout:' + page.props.auth.user.id + ':';
+    drafts.value = [];
+    try {
+        for (const key of Object.keys(localStorage)) {
+            if (!key.startsWith(prefix)) continue;
+            const id = Number(key.slice(prefix.length));
+            if (!Number.isSafeInteger(id)) continue;
+            try {
+                const count = JSON.parse(localStorage.getItem(key) ?? 'null')
+                    ?.queue?.length;
+                if (count) drafts.value.push({ id, count });
+            } catch {
+                drafts.value.push({ id, count: 0 });
+            }
+        }
+    } catch {
+        /* Storage unavailable */
+    }
+}
+onMounted(() => {
+    scan();
+    window.addEventListener('storage', scan);
+});
+onUnmounted(() => window.removeEventListener('storage', scan));
 const week = useTrainingWeek();
 const days = computed(() =>
     week.value.days.map((d) => {
@@ -65,6 +107,23 @@ const pending = computed(() =>
 <template>
     <Head title="Inicio" />
     <div class="mx-auto w-full max-w-7xl space-y-5 p-4 sm:p-6 xl:p-10">
+        <section
+            v-for="d in drafts"
+            :key="d.id"
+            class="space-y-2 rounded-lg border p-3"
+        >
+            <Link :href="show(d.id)"
+                >Entrenamiento #{{ d.id }} ·
+                {{ d.count ? d.count + ' pendientes' : 'Borrador ilegible' }} ·
+                Revisar y sincronizar →</Link
+            >
+            <div class="flex gap-4 text-sm">
+                <button @click="manage(d.id)">Descargar copia</button
+                ><button @click="manage(d.id, true)">
+                    Descartar borrador local
+                </button>
+            </div>
+        </section>
         <header class="flex flex-wrap items-center justify-between gap-2">
             <h1 class="jf-title text-3xl wrap-anywhere sm:text-4xl">
                 Hola,

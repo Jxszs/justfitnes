@@ -70,7 +70,7 @@ class WorkoutController extends Controller
         abort_if(! $user, 403);
         $data = $request->validate([
             'action' => 'required|in:set,more,add,replace,notes,pause,resume,completed,partial,discarded',
-            'version' => 'required|integer|min:1', 'operation' => 'required|uuid',
+            'ended_at' => 'sometimes|integer|min:1', 'device' => 'sometimes|uuid', 'owner_user_id' => 'missing', 'user_id' => 'missing', 'version' => 'required|integer|min:1', 'operation' => 'required|uuid',
             'row' => 'required_if:action,more,replace|integer|min:1',
             'exercise' => 'required_if:action,add,replace|integer|min:1', 'variant' => 'nullable|integer|min:1',
             'purpose' => 'sometimes|in:work,warmup', 'reason' => 'nullable|string|max:200',

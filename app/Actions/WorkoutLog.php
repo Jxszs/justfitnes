@@ -95,13 +95,16 @@ class WorkoutLog
             if ($prior) {
                 return $prior;
             }
-            abort_if($log->version !== (int) $data['version'], 409, 'Hay cambios en otra pestaña o dispositivo.');
+            if ($log->version !== (int) $data['version']) {
+                logger()->notice('Workout sync conflict', ['workout' => $id, 'version' => $data['version']]);
+                abort(409, 'Hay cambios en otra pestaña o dispositivo.');
+            }
             $action = $data['action'];
             $running = $log->status === 'in_progress';
             if (! $running && ($log->status !== 'paused' || ! in_array($action, ['resume', 'completed', 'partial', 'discarded'], true))) {
                 $this->reject('Esta sesión no admite cambios en su estado actual.');
             }
-            $changes = ['version' => $log->version + 1, 'updated_at' => now(), 'last_synced_at' => now()];
+            $changes = ['source_device_id' => $data['device'] ?? $log->source_device_id, 'version' => $log->version + 1, 'updated_at' => now(), 'last_synced_at' => now()];
             if ($action === 'set') {
                 $this->saveSet($log, $data);
             } elseif (in_array($action, ['add', 'replace', 'more'], true)) {
@@ -114,17 +117,25 @@ class WorkoutLog
                 }
                 $changes += ['status' => 'in_progress', 'resumed_at' => now()];
             } else {
+                $since = CarbonImmutable::parse($log->resumed_at ?? $log->started_at);
+                $end = CarbonImmutable::now();
+                if (isset($data['ended_at']) && in_array($action, ['completed', 'partial', 'discarded'], true)) {
+                    $timestamp = (int) $data['ended_at'];
+                    if ($timestamp >= $since->getTimestamp() && $timestamp <= $end->getTimestamp()) {
+                        $end = $end->setTimestamp($timestamp);
+                    }
+                }
                 if ($running && $log->execution_kind !== 'retrospective') {
-                    $changes['duration_seconds'] = $log->duration_seconds + max(0, now()->getTimestamp() - CarbonImmutable::parse($log->resumed_at ?? $log->started_at)->getTimestamp());
+                    $changes['duration_seconds'] = $log->duration_seconds + max(0, $end->getTimestamp() - $since->getTimestamp());
                 }
                 if ($action === 'pause') {
                     $changes += ['status' => 'paused', 'paused_at' => now()];
                 } else {
                     $discard = $action === 'discarded';
-                    $changes += ['status' => $action, 'finished_at' => now(), 'completion_declared_by_user' => $discard ? null : $action];
+                    $changes += ['status' => $action, 'finished_at' => $end, 'completion_declared_by_user' => $discard ? null : $action];
                     if ($log->scheduled_session_id) {
                         DB::table('scheduled_sessions')->where('user_id', $owner)->where('id', $log->scheduled_session_id)->update([
-                            'planning_status' => $discard ? $log->prior_planning_status : $action, 'completed_at' => $discard ? null : now(), 'updated_at' => now(),
+                            'planning_status' => $discard ? $log->prior_planning_status : $action, 'completed_at' => $discard ? null : $end, 'updated_at' => now(),
                         ]);
                     }
                 }

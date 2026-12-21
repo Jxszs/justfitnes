@@ -151,3 +151,36 @@ it('keeps original units, per-dumbbell scope and explicit set status', function 
     $this->patchJson($this->url, ['done' => false] + logSet(2))->assertOk();
     $this->assertDatabaseMissing('workout_sets', ['is_completed' => true]);
 });
+
+it('retries the same device operation without duplicating it and rejects stale writes', function () {
+    $device = (string) Str::uuid();
+    $payload = logSet() + ['device' => $device];
+    $this->patchJson($this->url, $payload)->assertOk()->assertJsonPath('version', 2);
+    $this->patchJson($this->url, logCommand('notes', 2) + ['notes' => 'Otro dispositivo'])->assertOk();
+    $this->patchJson($this->url, $payload)->assertOk()->assertJsonPath('version', 2);
+    $this->patchJson($this->url, logSet(2))->assertStatus(409);
+    $this->assertDatabaseCount('workout_operations', 2);
+    $this->assertDatabaseHas('workout_sessions', ['id' => $this->id, 'version' => 3, 'source_device_id' => $device, 'notes' => 'Otro dispositivo']);
+});
+it('rejects manipulated identities and invalid device ids', function () {
+    $this->patchJson($this->url, logSet() + ['user_id' => 2, 'owner_user_id' => 3, 'device' => 'bad'])->assertJsonValidationErrors(['user_id', 'owner_user_id', 'device']);
+    $this->assertDatabaseCount('workout_operations', 0);
+});
+it('cannot resurrect a trashed or purged workout with an offline series', function () {
+    $offline = logSet();
+    $this->patchJson($this->url, logCommand('partial'))->assertOk();
+    $this->post('/history/'.$this->id, logCommand('trash', 2))->assertSessionHasNoErrors();
+    $this->patchJson($this->url, $offline)->assertNotFound();
+    $this->post('/history/'.$this->id, logCommand('purge', 3) + ['confirm' => true])->assertSessionHasNoErrors();
+    $this->patchJson($this->url, $offline)->assertNotFound();
+    $this->assertDatabaseCount('workout_sessions', 0);
+});
+
+it('does not count the time waiting for connectivity after finishing', function () {
+    $this->travel(25)->minutes();
+    $finish = now();
+    $this->travel(2)->hours();
+    $this->patchJson($this->url, logCommand('completed') + ['ended_at' => $finish->getTimestamp()])->assertOk();
+    $this->assertDatabaseHas('workout_sessions', ['id' => $this->id, 'duration_seconds' => 1500, 'finished_at' => $finish->toDateTimeString()]);
+    $this->assertDatabaseHas('scheduled_sessions', ['id' => $this->slot, 'completed_at' => $finish->toDateTimeString()]);
+});
