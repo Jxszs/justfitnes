@@ -19,6 +19,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::put('exercises/{exercise}', [ExerciseController::class, 'save'])->whereNumber('exercise')->name('catalog.update');
     Route::patch('exercises/{exercise}/archive', [ExerciseController::class, 'archive'])->whereNumber('exercise')->name('catalog.archive');
     Route::get('calendar', [WeekController::class, 'index'])->name('calendar');
+    Route::post('calendar/reschedule', [WeekController::class, 'reschedule'])->name('planning.reschedule');
     Route::post('calendar/weeks', [WeekController::class, 'save'])->name('planning.save');
     Route::inertia('history', 'History')->name('history');
     Route::inertia('progress', 'Progress')->name('progress');

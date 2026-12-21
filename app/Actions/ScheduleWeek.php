@@ -108,7 +108,7 @@ class ScheduleWeek
                     }
                     $date = $weekStart->addDays($offset)->toDateString();
                     $previous = $current->get($date, collect());
-                    $before = $previous->map(fn ($s) => [$s->session_template_id, substr((string) $s->scheduled_time, 0, 5)])->all();
+                    $before = $previous->map(fn ($s) => [(int) $s->session_template_id, substr((string) $s->scheduled_time, 0, 5)])->all();
                     $after = [];
                     foreach ($rows as $row) {
                         $id = (int) $row['template'];
@@ -124,12 +124,12 @@ class ScheduleWeek
                     if ($before === $after) {
                         continue;
                     }
-                    if ($date < $today || $previous->contains(fn ($s) => $s->planning_status !== 'planned' || $s->completed_at !== null)) {
+                    if ($date < $today || $previous->contains(fn ($s) => ! in_array($s->planning_status, ['planned', 'rescheduled'], true) || $s->completed_at !== null)) {
                         $this->reject('No se pueden modificar días pasados o sesiones ya iniciadas.');
                     }
                     // Keep the original snapshot and identity when only the time or order changes.
                     foreach ($after as $order => [$id, $time]) {
-                        $key = $previous->search(fn ($slot) => $slot->session_template_id === $id);
+                        $key = $previous->search(fn ($slot) => (int) $slot->session_template_id === $id);
                         if ($key !== false) {
                             $existing = $previous->pull($key);
                             DB::table('scheduled_sessions')->where('id', $existing->id)->update([
@@ -175,8 +175,9 @@ class ScheduleWeek
                     }
                 }
                 $actual = DB::table('scheduled_sessions as s')->join('routine_versions as v', 'v.id', '=', 's.routine_version_id')
-                    ->where('s.weekly_plan_id', $weekId)->whereNull('s.deleted_at')->get(['s.scheduled_date', 'v.routine_id']);
-                $reason = $actual->pluck('scheduled_date')->unique()->count() < $usual ? 'reduced_days' : ($actual->contains(fn ($s) => $s->routine_id !== $base) ? 'mixed_routines' : null);
+                    ->where('s.weekly_plan_id', $weekId)->where('s.is_extraordinary', false)->whereNull('s.deleted_at')->get(['s.scheduled_date', 'v.routine_id']);
+                $advanced = DB::table('reschedule_events')->where('user_id', $owner)->where('event_type', 'advance')->whereBetween('before_date', [$weekStart->toDateString(), $weekStart->addDays(6)->toDateString()])->pluck('before_date');
+                $reason = $actual->pluck('scheduled_date')->merge($advanced)->unique()->count() < $usual ? 'reduced_days' : ($actual->contains(fn ($s) => $s->routine_id !== $base) ? 'mixed_routines' : null);
                 DB::table('weekly_plans')->where('id', $weekId)->update([
                     'week_kind' => $reason ? 'adapted' : 'habitual', 'adaptation_reason' => $reason,
                     'revision' => DB::raw('revision + 1'), 'updated_at' => now(),

@@ -3,6 +3,17 @@ import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
 import { computed, ref, onMounted } from 'vue';
 import { calendar, routines } from '@/routes';
 import { save } from '@/routes/planning';
+import TrainingMonth from '@/components/TrainingMonth.vue';
+import RescheduleDialog from '@/components/RescheduleDialog.vue';
+const dialog = ref<InstanceType<typeof RescheduleDialog>>();
+const eventNames: Record<string, string> = {
+    move: 'Movimiento',
+    swap: 'Intercambio',
+    extra: 'Copia extra',
+    advance: 'Adelanto',
+    free: 'Sesión libre',
+    saved: 'Plantilla extra',
+};
 type Choice = {
     id: number;
     name: string;
@@ -14,9 +25,13 @@ type Choice = {
     ends_on: string | null;
 };
 type Slot = {
+    id: number;
+    original_scheduled_date: string;
+    session_kind: string;
+    completed_at: string | null;
     scheduled_date: string;
     scheduled_time: string | null;
-    session_template_id: number;
+    session_template_id: number | null;
     planning_status: string;
     snapshot: {
         name: string;
@@ -40,6 +55,7 @@ type Slot = {
     };
 };
 type Week = {
+    revision: number;
     id: number;
     name: string;
     week_kind: string;
@@ -59,6 +75,26 @@ const props = defineProps<{
     week: Week | null;
     slots: Slot[];
     saved: string[];
+    focus: string;
+    markers: {
+        scheduled_date: string;
+        week_kind: string;
+        session_kind: string;
+    }[];
+    events: {
+        id: number;
+        event_type: string;
+        before_date: string | null;
+        after_date: string;
+        details: { name: string; other: string | null };
+    }[];
+    future: {
+        id: number;
+        scheduled_date: string;
+        scheduled_time: string | null;
+        name: string;
+    }[];
+    nextRevision: number | null;
 }>();
 const settings = usePage().props.calendarSettings;
 const zone =
@@ -117,11 +153,12 @@ const selected = computed(() => form.days.filter((d) => d.length).length);
 const available = computed(
     () => dates.value.filter((d) => d >= props.today).length,
 );
-function go(date?: string, replace = false) {
+function go(date?: string, replace = false, keepMonth = false) {
+    notice.value = '';
     router.get(
         calendar.url(),
         { date, zone },
-        { replace, preserveState: false },
+        { replace, preserveState: keepMonth, preserveScroll: keepMonth },
     );
 }
 onMounted(() => {
@@ -148,7 +185,7 @@ function begin(scope: string, index = 0) {
         revision: props.week?.period_revision ?? 0,
         days: grouped.value.map((slots) =>
             slots.map((s) => ({
-                template: s.session_template_id,
+                template: s.session_template_id ?? 0,
                 time: s.scheduled_time?.slice(0, 5) ?? '',
             })),
         ),
@@ -193,7 +230,9 @@ function submit() {
     });
 }
 function original(id: number) {
-    return props.slots.find((s) => s.session_template_id === id)?.snapshot.name;
+    return id
+        ? props.slots.find((s) => s.session_template_id === id)?.snapshot.name
+        : 'Entrenamiento libre';
 }
 const preview = computed(() => {
     const list = sequence.value;
@@ -221,6 +260,29 @@ const preview = computed(() => {
                 {{ week ? 'Editar semana' : 'Planificar semana' }}
             </button>
         </header>
+        <TrainingMonth
+            v-if="!editing"
+            :focus="focus"
+            :first="settings?.firstDay ?? 1"
+            :today="today"
+            :start="start"
+            :end="dates[6]"
+            :markers="markers"
+            @pick="go($event, false, true)"
+        />
+        <RescheduleDialog
+            v-if="week && !editing"
+            ref="dialog"
+            :zone="zone"
+            :week="week"
+            :today="today"
+            :dates="dates"
+            :slots="slots"
+            :options="options"
+            :future="future"
+            :next-revision="nextRevision"
+            @saved="notice = $event"
+        />
         <section class="jf-card space-y-4">
             <div class="flex items-center justify-between gap-2">
                 <button
@@ -298,6 +360,28 @@ const preview = computed(() => {
         </section>
         <p v-if="notice" role="status">{{ notice }}</p>
         <template v-if="!editing">
+            <details v-if="events.length" class="rounded-xl border p-4">
+                <summary class="cursor-pointer font-bold">
+                    Cambios de agenda · {{ events.length }}
+                </summary>
+                <p
+                    v-for="event in events"
+                    :key="event.id"
+                    class="mt-3 border-t pt-2 text-sm wrap-anywhere"
+                >
+                    <strong
+                        >{{ eventNames[event.event_type] }} ·
+                        {{ event.details.name }}</strong
+                    >
+                    {{ event.details.other ? ' ↔ ' + event.details.other : ''
+                    }}<br />
+                    {{
+                        event.before_date
+                            ? label(event.before_date) + ' → '
+                            : ''
+                    }}{{ label(event.after_date) }}
+                </p>
+            </details>
             <section
                 v-for="(date, i) in dates"
                 :key="date"
@@ -316,51 +400,114 @@ const preview = computed(() => {
                     <p v-if="!grouped[i].length" class="text-muted-foreground">
                         {{ week ? 'Descanso' : 'Sin planificar' }}
                     </p>
-                    <details
-                        v-for="(slot, k) in grouped[i]"
-                        :key="k"
-                        class="rounded-xl bg-muted p-3"
+                    <button
+                        v-if="
+                            week &&
+                            !week.is_locked &&
+                            date >= today &&
+                            !grouped[i].length
+                        "
+                        class="pill"
+                        @click="dialog?.open(date)"
                     >
-                        <summary class="cursor-pointer font-semibold">
-                            {{ slot.scheduled_time?.slice(0, 5) }}
-                            {{ slot.snapshot.name }}
-                            <span
-                                class="text-sm font-normal text-muted-foreground"
-                                >· {{ slot.snapshot.routine }} · v{{
-                                    slot.snapshot.version
-                                }}</span
+                        Entrenar en descanso
+                    </button>
+                    <div
+                        v-for="slot in grouped[i]"
+                        :key="slot.id"
+                        class="space-y-2"
+                    >
+                        <details class="rounded-xl bg-muted p-3">
+                            <summary class="cursor-pointer font-semibold">
+                                {{ slot.scheduled_time?.slice(0, 5) }}
+                                {{ slot.snapshot.name }}
+                                <span
+                                    v-if="slot.snapshot.version"
+                                    class="text-sm font-normal text-muted-foreground"
+                                >
+                                    · {{ slot.snapshot.routine }} · v{{
+                                        slot.snapshot.version
+                                    }}</span
+                                >
+                                <strong
+                                    v-if="slot.session_kind === 'extra'"
+                                    class="text-sm text-[var(--signal)]"
+                                >
+                                    · Extra</strong
+                                >
+                                <strong
+                                    v-else-if="slot.session_kind === 'advance'"
+                                    class="text-sm text-[var(--signal)]"
+                                >
+                                    · Adelanto</strong
+                                >
+                                <span
+                                    v-if="slot.original_scheduled_date !== date"
+                                    class="text-xs"
+                                >
+                                    · Antes
+                                    {{
+                                        label(slot.original_scheduled_date)
+                                    }}</span
+                                >
+                            </summary>
+                            <p
+                                v-if="slot.snapshot.minutes"
+                                class="mt-2 text-sm"
                             >
-                        </summary>
-                        <p v-if="slot.snapshot.minutes" class="mt-2 text-sm">
-                            {{ slot.snapshot.minutes }} min
-                        </p>
-                        <p class="my-2 text-sm">{{ slot.snapshot.notes }}</p>
-                        <p
-                            v-for="(r, j) in slot.snapshot.rows"
-                            :key="j"
-                            class="border-t py-2 text-sm"
+                                {{ slot.snapshot.minutes }} min
+                            </p>
+                            <p class="my-2 text-sm">
+                                {{ slot.snapshot.notes }}
+                            </p>
+                            <p
+                                v-for="(r, j) in slot.snapshot.rows"
+                                :key="j"
+                                class="border-t py-2 text-sm"
+                            >
+                                {{ r.label }} {{ r.variant_name }} ·
+                                {{ r.sets }} series
+                                {{ r.min ? '× ' + r.min : ''
+                                }}{{
+                                    r.max && r.max !== r.min ? '–' + r.max : ''
+                                }}
+                                {{
+                                    r.weight != null
+                                        ? ' · ' + r.weight + ' ' + r.unit
+                                        : ''
+                                }}
+                                {{ r.seconds ? ' · ' + r.seconds + ' s' : '' }}
+                                {{
+                                    r.distance
+                                        ? ' · ' +
+                                          r.distance +
+                                          ' ' +
+                                          r.distance_unit
+                                        : ''
+                                }}
+                                {{
+                                    r.rest != null
+                                        ? ' · Descanso ' + r.rest + ' s'
+                                        : ''
+                                }}
+                            </p>
+                        </details>
+                        <button
+                            v-if="
+                                week &&
+                                !week.is_locked &&
+                                date >= today &&
+                                !slot.completed_at &&
+                                ['planned', 'rescheduled'].includes(
+                                    slot.planning_status,
+                                )
+                            "
+                            class="pill"
+                            @click="dialog?.open(date, slot.id)"
                         >
-                            {{ r.label }} {{ r.variant_name }} ·
-                            {{ r.sets }} series {{ r.min ? '× ' + r.min : ''
-                            }}{{ r.max && r.max !== r.min ? '–' + r.max : '' }}
-                            {{
-                                r.weight != null
-                                    ? ' · ' + r.weight + ' ' + r.unit
-                                    : ''
-                            }}
-                            {{ r.seconds ? ' · ' + r.seconds + ' s' : '' }}
-                            {{
-                                r.distance
-                                    ? ' · ' + r.distance + ' ' + r.distance_unit
-                                    : ''
-                            }}
-                            {{
-                                r.rest != null
-                                    ? ' · Descanso ' + r.rest + ' s'
-                                    : ''
-                            }}
-                        </p>
-                    </details>
+                            Reprogramar
+                        </button>
+                    </div>
                 </div>
                 <button
                     v-if="
@@ -533,8 +680,12 @@ const preview = computed(() => {
                                     :value="entry.template"
                                     disabled
                                 >
-                                    {{ original(entry.template) }} · Versión
-                                    anterior
+                                    {{ original(entry.template) }}
+                                    {{
+                                        entry.template
+                                            ? '· Versión anterior'
+                                            : ''
+                                    }}
                                 </option>
                                 <option
                                     v-for="option in allowed"

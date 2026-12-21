@@ -22,7 +22,7 @@ Fuente funcional: `Maestro-v1.txt`, `Revision-MVP.md`, `Trazabilidad-MVP.md` (D0
 | JF-007   | P0        | COMPLETADO                              | Catálogo de ejercicios                                       | JF-006         | A04                                                                                                             |
 | JF-008   | P0        | COMPLETADO                              | Rutinas y plantillas                                         | JF-007         | A05, A06                                                                                                        |
 | JF-009   | P0        | COMPLETADO                              | Planificación semanal                                        | JF-008         | A07                                                                                                             |
-| JF-010   | P0        | PENDIENTE                               | Calendario y reprogramación                                  | JF-009         | A12                                                                                                             |
+| JF-010   | P0        | COMPLETADO                              | Calendario y reprogramación                                  | JF-009         | A12                                                                                                             |
 | JF-011   | P0        | PENDIENTE                               | Registro y guardado progresivo                               | JF-010         | A08                                                                                                             |
 | JF-012   | P0        | PENDIENTE                               | Asistencia y recuperación                                    | JF-011         | A09                                                                                                             |
 | JF-013   | P0        | PENDIENTE                               | Historial y correcciones                                     | JF-012         | A10, A11                                                                                                        |
@@ -76,4 +76,4 @@ Fuente funcional: `Maestro-v1.txt`, `Revision-MVP.md`, `Trazabilidad-MVP.md` (D0
 
 ## Siguiente etapa
 
-JF-010. Calendario y reprogramación. Priorizar el MVP funcional y crear las migraciones por módulo tras revisar su diseño. La identidad definitiva se aplaza a JF-017.
+JF-011. Registro y guardado progresivo. Priorizar el MVP funcional y crear las migraciones por módulo tras revisar su diseño. La identidad definitiva se aplaza a JF-017.

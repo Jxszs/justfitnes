@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\RescheduleSession;
 use App\Actions\ScheduleWeek;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
@@ -23,9 +24,9 @@ class WeekController extends Controller
         $end = $today->addDays(8)->toDateString();
 
         return Inertia::render('Dashboard', [
-            'agenda' => DB::table('scheduled_sessions as s')->join('session_templates as t', 's.session_template_id', '=', 't.id')
+            'agenda' => DB::table('scheduled_sessions as s')->leftJoin('session_templates as t', 's.session_template_id', '=', 't.id')
                 ->where('s.user_id', $user->id)->whereNull('s.deleted_at')->whereBetween('s.scheduled_date', [$start, $end])
-                ->orderBy('s.scheduled_date')->orderBy('s.order_index')->get(['s.scheduled_date', 's.scheduled_time', 't.name']),
+                ->orderBy('s.scheduled_date')->orderBy('s.order_index')->get(['s.scheduled_date', 's.scheduled_time', DB::raw("coalesce(t.name, 'Entrenamiento libre') as name")]),
             'ranges' => DB::table('weekly_plans')->where('user_id', $user->id)->whereNull('deleted_at')
                 ->where('week_start_date', '<=', $end)->where('week_end_date', '>=', $start)->get(['week_start_date', 'week_end_date', 'week_kind']),
         ]);
@@ -48,16 +49,52 @@ class WeekController extends Controller
             $week->period_revision = DB::table('weekly_plans')->where('training_period_id', $week->training_period_id)->sum('revision');
         }
         $slots = $week ? DB::table('scheduled_sessions')->where('weekly_plan_id', $week->id)->where('user_id', $user->id)->whereNull('deleted_at')
-            ->orderBy('scheduled_date')->orderBy('order_index')->get(['scheduled_date', 'scheduled_time', 'session_template_id', 'snapshot', 'planning_status']) : collect([]);
+            ->orderBy('scheduled_date')->orderBy('order_index')->get(['id', 'original_scheduled_date', 'session_kind', 'completed_at', 'scheduled_date', 'scheduled_time', 'session_template_id', 'snapshot', 'planning_status']) : collect([]);
         foreach ($slots as $slot) {
             $slot->snapshot = json_decode($slot->snapshot, true, 512, JSON_THROW_ON_ERROR);
         }
 
+        $next = DB::table('weekly_plans')->where('user_id', $user->id)->whereNull('deleted_at')->where('is_locked', false)->where('week_start_date', $start->addWeek()->toDateString())->first();
+        $future = $week && $next ? DB::table('scheduled_sessions as s')->join('session_templates as t', 's.session_template_id', '=', 't.id')
+            ->where('s.weekly_plan_id', $next->id)->where('s.user_id', $user->id)->whereNull('s.deleted_at')->whereNull('s.completed_at')
+            ->whereIn('s.planning_status', ['planned', 'rescheduled'])->where('s.is_extraordinary', false)
+            ->orderBy('s.scheduled_date')->orderBy('s.order_index')->get(['s.id', 's.scheduled_date', 's.scheduled_time', 't.name']) : [];
+        $range = [$start->toDateString(), $start->addDays(6)->toDateString()];
+        $events = DB::table('reschedule_events')->where('user_id', $user->id)
+            ->where(fn ($query) => $query->whereBetween('before_date', $range)->orWhereBetween('after_date', $range))
+            ->orderByDesc('id')->get(['id', 'before_date', 'after_date', 'event_type', 'metadata_json']);
+        foreach ($events as $event) {
+            $event->details = json_decode($event->metadata_json, true, 512, JSON_THROW_ON_ERROR);
+            unset($event->metadata_json);
+        }
+        $month = [$date->startOfMonth()->toDateString(), $date->endOfMonth()->toDateString()];
+        $markers = DB::table('scheduled_sessions as s')->join('weekly_plans as w', 'w.id', '=', 's.weekly_plan_id')
+            ->where('s.user_id', $user->id)->whereNull('s.deleted_at')->whereBetween('s.scheduled_date', $month)
+            ->get(['s.scheduled_date', 's.session_kind', 'w.week_kind']);
+
         return Inertia::render('Calendar', [
+            'future' => $future, 'nextRevision' => $next?->revision, 'events' => $events, 'markers' => $markers, 'focus' => $date->toDateString(),
             'today' => $today, 'zone' => $zone, 'start' => $start->toDateString(), 'week' => $week, 'slots' => $slots,
             'options' => $scheduler->templates($user->id)->values(),
             'saved' => DB::table('weekly_plans')->where('user_id', $user->id)->whereNull('deleted_at')->orderByDesc('week_start_date')->pluck('week_start_date'),
         ]);
+    }
+
+    public function reschedule(Request $request, RescheduleSession $action): RedirectResponse
+    {
+        $user = $request->user();
+        abort_if(! $user, 403);
+        $data = $request->validate([
+            'week' => 'required|integer', 'revision' => 'required|integer|min:1',
+            'next_revision' => 'nullable|integer|min:1', 'zone' => 'required|timezone',
+            'date' => 'required|date_format:Y-m-d', 'action' => 'required|in:move,advance,extra,free,saved',
+            'source' => 'nullable|required_if:action,move,advance,extra|integer|min:1',
+            'target' => 'nullable|integer|min:1', 'template' => 'nullable|required_if:action,saved|integer|min:1',
+        ]);
+        $zone = $user->preferences->timezone ?? $data['zone'];
+        $action->handle($user->id, CarbonImmutable::today($zone)->toDateString(), $data);
+
+        return to_route('calendar', ['date' => $data['date'], 'zone' => $zone]);
     }
 
     public function save(Request $request, ScheduleWeek $scheduler): RedirectResponse
@@ -75,7 +112,7 @@ class WeekController extends Controller
             'days' => 'required|array|list|size:7',
             'days.*' => 'present|array|list|max:4',
             'days.*.*' => 'array:template,time',
-            'days.*.*.template' => 'required|integer|min:1',
+            'days.*.*.template' => 'required|integer|min:0',
             'days.*.*.time' => 'nullable|date_format:H:i',
         ], ['days.*.*.template.required' => 'Elige una sesión para cada espacio.']);
         $zone = $user->preferences->timezone ?? $data['zone'];

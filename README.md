@@ -6,8 +6,8 @@ Aplicación web responsive para planificar y registrar entrenamientos, con segui
 
 ## Estado
 
-- **Etapa actual:** JF-009 · Planificación semanal.
-- **Siguiente etapa:** JF-010 · Calendario y reprogramación.
+- **Etapa actual:** JF-010 · Calendario y reprogramación.
+- **Siguiente etapa:** JF-011 · Registro y guardado progresivo.
 - **Base:** Laravel starter kit (Vue + Inertia + TypeScript) conservado.
 
 ## Stack (base validada)
@@ -99,3 +99,11 @@ Ejecuta `php artisan migrate` antes de abrir [Calendario](http://justfitnes.test
 La distribución reinicia, rota o repite tu propuesta personalizada. El modo híbrido permite mezclar rutinas. Hasta cuatro sesiones por día cuentan como una fecha. Los días sin sesiones dentro del plan son descansos. El inicio muestra las sesiones de hoy.
 
 Editar día permite cambiar esa fecha o el mismo día semanal hasta el final del período. Editar semana solo cambia la semana visible. Reducir los días o usar otra rutina marca la semana en azul. Reordenar las sesiones de la misma rutina mantiene el verde. El plan guarda la versión y los objetivos originales. No se sobrescriben períodos existentes ni sesiones iniciadas.
+
+## JF-010 · Calendario y reprogramación
+
+Ejecuta `php artisan migrate`. En [Calendario](http://justfitnes.test/calendar), abre la vista mensual para elegir una semana. Las marcas verdes y azules indican la programación habitual y adaptada. El signo + identifica extras. La asistencia corresponde a JF-012.
+
+En una semana guardada, usa Reprogramar para mover una sesión pendiente a un descanso o intercambiarla con otra sesión de esa semana. Elige una si hay varias. Al mover a descanso se conserva la hora de origen. En un intercambio se conservan los horarios de las fechas. Cambios de agenda muestra los movimientos sin reemplazar los objetivos originales.
+
+En un descanso puedes programar una sesión libre, una plantilla guardada o una sesión ordinaria de la semana siguiente. Extra crea una copia independiente y conserva la cita futura. Adelanto traslada la sesión y libera su fecha. Los cambios de agenda no registran entrenamientos realizados.
