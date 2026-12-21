@@ -7,7 +7,7 @@
         "build:ssr": "vp build && vp build --ssr",
         "dev": "vp dev",
         "check": "vp check && node --experimental-strip-types --test tests/workoutMerge.test.mjs",
-        "test:browser": "node --test --test-concurrency=1 tests/Browser/training.test.mjs tests/Browser/mobile.test.mjs",
+        "test:browser": "node --test --test-concurrency=1 tests/Browser/training.test.mjs tests/Browser/mobile.test.mjs tests/Browser/nutrition.test.mjs",
         "test:mobile": "node --test tests/Browser/mobile.test.mjs",
         "check:fix": "vp check --fix",
         "types:check": "vue-tsc --noEmit"

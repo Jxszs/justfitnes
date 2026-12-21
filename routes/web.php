@@ -4,6 +4,7 @@ use App\Http\Controllers\AttendanceController;
 use App\Http\Controllers\CoachingController;
 use App\Http\Controllers\ExerciseController;
 use App\Http\Controllers\HistoryController;
+use App\Http\Controllers\NutritionController;
 use App\Http\Controllers\RoutineController;
 use App\Http\Controllers\WeekController;
 use App\Http\Controllers\WorkoutController;
@@ -25,6 +26,20 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::delete('/links/{link}', [CoachingController::class, 'revoke'])->whereNumber('link')->name('revoke');
         Route::post('/links/{link}/proposals', [CoachingController::class, 'propose'])->whereNumber('link')->middleware('throttle:20,1')->name('propose');
         Route::patch('/links/{link}/proposals/{proposal}', [CoachingController::class, 'decide'])->whereNumber(['link', 'proposal'])->name('decide');
+    });
+
+    Route::prefix('nutrition')->name('nutrition.')->group(function () {
+        Route::get('/', [NutritionController::class, 'index'])->name('index');
+        Route::post('/foods', [NutritionController::class, 'food'])->name('addFood');
+        Route::put('/foods/{food}', [NutritionController::class, 'food'])->whereNumber('food')->name('editFood');
+        Route::patch('/foods/{food}/archive', [NutritionController::class, 'archive'])->whereNumber('food')->name('archiveFood');
+        Route::post('/entries', [NutritionController::class, 'entry'])->name('addEntry');
+        Route::put('/entries/{entry}', [NutritionController::class, 'entry'])->whereNumber('entry')->name('editEntry');
+        Route::delete('/entries/{entry}', [NutritionController::class, 'removeEntry'])->whereNumber('entry')->name('removeEntry');
+        Route::post('/water', [NutritionController::class, 'water'])->name('addWater');
+        Route::put('/water/{drink}', [NutritionController::class, 'water'])->whereNumber('drink')->name('editWater');
+        Route::delete('/water/{drink}', [NutritionController::class, 'removeWater'])->whereNumber('drink')->name('removeWater');
+        Route::put('/goals', [NutritionController::class, 'goals'])->name('goals');
     });
 
     Route::get('dashboard', [WeekController::class, 'dashboard'])->name('dashboard');
