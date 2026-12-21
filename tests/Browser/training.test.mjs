@@ -232,6 +232,13 @@ await test(
         await restored
             .getByRole('heading', { name: 'Récords personales' })
             .waitFor();
+        await restored
+            .getByRole('heading', { name: 'Detección de estancamiento' })
+            .waitFor();
+        await restored
+            .getByText('Datos insuficientes', { exact: true })
+            .waitFor();
+        await restored.getByText('Series evaluadas · 1 día').click();
         await button(restored, 'Volumen (kg)').click();
         await restored
             .locator('[aria-live="polite"]')

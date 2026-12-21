@@ -84,9 +84,11 @@ class HistoryController extends Controller
         $selection = $input['series'] ?? $choices[0]['id'] ?? null;
         abort_if($selection !== null && ! in_array($selection, array_column($choices, 'id'), true), 404);
 
+        $today = CarbonImmutable::today($request->user()->preferences->timezone ?? 'UTC');
+
         return Inertia::render('ExercisePerformance', [
             'choices' => $choices, 'selection' => $selection,
-            'groups' => $selection === null ? [] : $performance->groups($owner, $selection),
+            'groups' => $selection === null ? [] : $performance->groups($owner, $selection, $today),
         ]);
     }
 

@@ -36,6 +36,7 @@ Fuente funcional: `Maestro-v1.txt`, `Revision-MVP.md`, `Trazabilidad-MVP.md` (D0
 | JF-021   | P0        | COMPLETADO                              | Preparación para producción                                  | JF-020         | [Configuración y ensayo de restauración](25-preparacion-produccion.md)                                          |
 | JF-022   | P0        | APLAZADO                                | Despliegue y publicación                                     | JF-021         | Hosting y dominio por definir                                                                                   |
 | JF-023   | P1        | COMPLETADO                              | Análisis de rendimiento por ejercicio                        | JF-015         | Evolución, récords con enlace y sesiones comparables                                                            |
+| JF-024   | P1        | COMPLETADO                              | Detección de estancamientos por ejercicio                    | JF-023         | Cinco días comparables en al menos 21 días y evidencia enlazada al historial                                    |
 
 ## Mapeo con trazabilidad previa (Maestro/Revisión)
 

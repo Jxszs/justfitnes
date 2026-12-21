@@ -274,3 +274,43 @@ it('uses only owned, live, confirmed work sets and separates exercise variants',
     $this->get('/progress/exercises')->assertInertia(fn (Assert $p) => $p->has('groups', 1));
     $this->actingAs(User::factory()->create())->get('/progress/exercises?series='.$selection)->assertNotFound();
 });
+
+it('shows which dated sets triggered a plateau and recalculates after corrections', function () {
+    $exercise = DB::table('exercises')->sole()->id;
+    foreach (['2027-01-04', '2027-01-11', '2027-01-18', '2027-01-25', '2027-02-01', '2027-02-01'] as $i => $date) {
+        $this->travelTo($date.' 12:00:00');
+        $this->post('/workouts', ['slot' => null, 'operation' => (string) Str::uuid(), 'zone' => 'UTC'])->assertSessionHasNoErrors();
+        $workout = DB::table('workout_sessions')->max('id');
+        $url = '/workouts/'.$workout;
+        $this->patchJson($url, journeyOperation('add', 1) + ['exercise' => $exercise])->assertOk();
+        $set = DB::table('workout_sets')->max('id');
+        $this->patchJson($url, journeyOperation('set', 2) + [
+            'set' => $set, 'weight' => $i === 0 ? 110 : 50, 'unit' => $i === 0 ? 'lb' : 'kg',
+            'distance_unit' => 'km', 'done' => true, 'reps' => 8,
+        ])->assertOk();
+        $version = 3;
+        if ($i === 0) {
+            $row = DB::table('workout_exercises')->where('workout_session_id', $workout)->sole()->id;
+            $this->patchJson($url, journeyOperation('more', $version++) + ['row' => $row])->assertOk();
+            $this->patchJson($url, journeyOperation('set', $version++) + [
+                'set' => DB::table('workout_sets')->max('id'), 'weight' => 20, 'unit' => 'kg',
+                'distance_unit' => 'km', 'done' => true, 'reps' => 15,
+            ])->assertOk();
+        }
+        $this->patchJson($url, journeyOperation('completed', $version))->assertOk();
+    }
+
+    $this->get('/progress/exercises')->assertInertia(fn (Assert $p) => $p
+        ->where('groups.0.stagnation.status', 'plateau')->where('groups.0.stagnation.days', 28)
+        ->has('groups.0.stagnation.efforts', 5)->where('groups.0.stagnation.efforts.4.workout', $workout));
+
+    $this->post('/history/'.$workout, journeyOperation('set', 4) + [
+        'set' => $set, 'purpose' => 'work', 'weight' => 55, 'unit' => 'kg', 'distance_unit' => 'km', 'done' => true, 'reps' => 8,
+    ])->assertSessionHasNoErrors();
+    $this->get('/progress/exercises')->assertInertia(fn (Assert $p) => $p
+        ->where('groups.0.stagnation.status', 'progress')->where('groups.0.stagnation.efforts.4.kg', 55));
+
+    $this->post('/history/'.$workout, journeyOperation('trash', 5))->assertSessionHasNoErrors();
+    $this->get('/progress/exercises')->assertInertia(fn (Assert $p) => $p
+        ->where('groups.0.stagnation.status', 'plateau')->where('groups.0.stagnation.efforts.4.kg', 50));
+});

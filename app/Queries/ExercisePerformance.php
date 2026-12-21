@@ -2,12 +2,14 @@
 
 namespace App\Queries;
 
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 
+/** @phpstan-import-type Effort from ExerciseStagnation */
 class ExercisePerformance
 {
-    public function __construct(private SessionLineage $lineage) {}
+    public function __construct(private SessionLineage $lineage, private ExerciseStagnation $stagnation) {}
 
     private function confirmed(int $owner): Builder
     {
@@ -33,7 +35,7 @@ class ExercisePerformance
     }
 
     /** @return list<array<string, mixed>> */
-    public function groups(int $owner, string $selection): array
+    public function groups(int $owner, string $selection, CarbonImmutable $today): array
     {
         [$exercise, $variant] = array_map('intval', explode(':', $selection));
         $templates = $this->lineage->templates($owner);
@@ -44,6 +46,8 @@ class ExercisePerformance
             ->select(['w.id as workout', 'w.name', 'w.started_on_local_date as date', 'w.session_template_id', 'e.order_index', 'e.tracking_mode',
                 's.actual_weight_milli', 's.actual_weight_unit', 's.actual_load_type', 's.actual_load_scope', 's.side', 's.actual_reps']);
         $groups = [];
+        $efforts = [];
+        $end = $today->toDateString();
         foreach ($rows->cursor() as $row) {
             $template = $templates->get($row->session_template_id);
             $root = $chains[$row->session_template_id] ?? [$row->session_template_id ?? 0];
@@ -67,6 +71,15 @@ class ExercisePerformance
             }
             $this->record($groups[$key]['records'], 'reps', $reps, $row);
 
+            if ($reps !== null && $reps > 0 && $row->date <= $end
+                && $this->stagnation->supports($row->tracking_mode, $row->actual_load_type)
+                && ($row->actual_load_type === 'bodyweight' || $kg !== null)) {
+                $efforts[$key] = $this->rememberEffort($efforts[$key] ?? [], [
+                    'date' => $row->date, 'workout' => (int) $row->workout,
+                    'kg' => $kg === null ? null : round($kg, 3), 'reps' => $reps,
+                ]);
+            }
+
             // Records cover all history. The chart keeps the latest twelve distinct workouts.
             $workout = (int) $row->workout;
             $sessions = $groups[$key]['sessions'];
@@ -78,7 +91,10 @@ class ExercisePerformance
             }
         }
 
-        return array_map(function (array $group): array {
+        return array_map(function (array $group) use ($efforts, $today): array {
+            $group['stagnation'] = $this->stagnation->assess(
+                $efforts[$group['id']] ?? [], $today, $this->stagnation->supports($group['mode'], $group['load']),
+            );
             $group['sessions'] = array_map(function (array $session): array {
                 foreach (['load', 'volume'] as $metric) {
                     if ($session[$metric] !== null) {
@@ -91,6 +107,26 @@ class ExercisePerformance
 
             return $group;
         }, array_values($groups));
+    }
+
+    /**
+     * @param  array<string, Effort>  $efforts
+     * @param  Effort  $current
+     * @return array<string, Effort>
+     */
+    private function rememberEffort(array $efforts, array $current): array
+    {
+        $date = $current['date'];
+        $prior = $efforts[$date] ?? null;
+        if ($prior === null && count($efforts) >= ExerciseStagnation::SAMPLE_DAYS) {
+            return $efforts;
+        }
+        // Rows arrive newest first. Each date contributes its highest-load set and its actual repetitions.
+        if ($prior === null || [$current['kg'], $current['reps']] > [$prior['kg'], $prior['reps']]) {
+            $efforts[$date] = $current;
+        }
+
+        return $efforts;
     }
 
     /**

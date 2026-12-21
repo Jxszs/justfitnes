@@ -6,7 +6,7 @@ Aplicación web responsive para planificar y registrar entrenamientos, con segui
 
 ## Estado
 
-- **Última etapa completada:** JF-023 · Análisis de rendimiento por ejercicio.
+- **Última etapa completada:** JF-024 · Detección de estancamientos por ejercicio.
 - **JF-021 completada:** [Preparación para producción](docs/25-preparacion-produccion.md). JF-022 queda aplazada.
 - **Base:** Laravel starter kit (Vue + Inertia + TypeScript) conservado.
 
@@ -180,3 +180,11 @@ Quitar una serie pendiente requiere conexión y conserva el objetivo programado.
 Desde Progreso, abre Rendimiento por ejercicio y selecciona el ejercicio y su variante. La comparación muestra hasta doce entrenamientos por sesión comparable. Usa las series de trabajo confirmadas, excluyendo calentamientos y papelera. Los récords de carga y repeticiones consultan todo el historial y enlazan a su sesión.
 
 Cada grupo conserva la sesión de origen y su posición, el modo de registro, el tipo y alcance de carga y el lado. Las versiones se comparan cuando conservan el nombre y la posición de la sesión a lo largo de su cadena de origen. Las sesiones libres forman grupos propios. La carga de las gráficas se convierte a kg. El récord conserva la unidad registrada. El volumen usa la fórmula de Historial y compara la misma modalidad de carga.
+
+## JF-024 · Detección de estancamientos
+
+En Rendimiento por ejercicio, cada grupo comparable tiene una evaluación propia. Se usan los cinco días distintos más recientes con series de trabajo confirmadas dentro de los últimos 56 días. La muestra debe abarcar al menos 21 días y su sesión más reciente debe tener como máximo 21 días. Entrenar dos veces el mismo día aporta una sola observación.
+
+Con carga externa o lastre, se elige la serie de mayor carga registrada en kg de cada día y, si hay empate, la de más repeticiones. La comparación utiliza carga y repeticiones de esa misma serie. Las cargas se consideran equivalentes cuando difieren en hasta 0,25 kg. Con peso corporal se usan las repeticiones. Los calentamientos, las sesiones abiertas, la papelera y las modalidades por tiempo, distancia o asistencia quedan fuera de la evaluación.
+
+La señal «Posible estancamiento» requiere las mismas repeticiones y una diferencia de carga de hasta 0,25 kg entre todas las observaciones. Se muestra «Progreso observado» si la última mejora frente a la primera y mantiene o supera a las intermedias. Las caídas y los intercambios entre más peso y menos repeticiones se muestran como rendimiento variable. Puedes desplegar las series evaluadas para revisar el dato original en Historial.

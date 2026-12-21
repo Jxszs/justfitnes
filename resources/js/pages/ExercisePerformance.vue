@@ -25,7 +25,43 @@ type Group = {
     side: string;
     records: Partial<Record<'load' | 'reps', RecordMark>>;
     sessions: Session[];
+    stagnation: {
+        status: keyof typeof stagnationLabels;
+        days: number;
+        efforts: {
+            date: string;
+            workout: number;
+            kg: number | null;
+            reps: number;
+        }[];
+    };
 };
+const stagnationLabels = {
+    unsupported: {
+        title: 'Modalidad fuera de la evaluación',
+        detail: 'La señal se calcula con repeticiones de peso corporal, carga externa o lastre.',
+    },
+    insufficient: {
+        title: 'Datos insuficientes',
+        detail: 'Se necesitan cinco días comparables en un intervalo de al menos 21 días, dentro de los últimos 56 días.',
+    },
+    stale: {
+        title: 'Sin registros recientes',
+        detail: 'Han pasado más de 21 días desde la última serie comparable.',
+    },
+    plateau: {
+        title: 'Posible estancamiento',
+        detail: 'La carga y las repeticiones se mantuvieron estables durante los cinco días evaluados.',
+    },
+    progress: {
+        title: 'Progreso observado',
+        detail: 'La última serie supera la primera y mantiene o supera el rendimiento de las demás.',
+    },
+    variable: {
+        title: 'Rendimiento variable',
+        detail: 'La carga y las repeticiones cambiaron de una forma que impide confirmar progreso sostenido o estancamiento.',
+    },
+} as const;
 const props = defineProps<{
     choices: { id: string; name: string }[];
     selection: string | null;
@@ -170,6 +206,56 @@ function label(item: Group) {
                     </select>
                 </label>
             </div>
+            <section
+                class="jf-card space-y-3"
+                aria-labelledby="stagnation-title"
+            >
+                <h2 id="stagnation-title" class="text-xl font-bold">
+                    Detección de estancamiento
+                </h2>
+                <div aria-live="polite">
+                    <p class="font-semibold">
+                        {{ stagnationLabels[group.stagnation.status].title }}
+                    </p>
+                    <p class="text-sm text-muted-foreground">
+                        {{ stagnationLabels[group.stagnation.status].detail }}
+                    </p>
+                </div>
+                <details
+                    v-if="group.stagnation.efforts.length"
+                    class="space-y-2"
+                >
+                    <summary class="cursor-pointer font-semibold">
+                        Series evaluadas ·
+                        {{ group.stagnation.efforts.length }}
+                        {{
+                            group.stagnation.efforts.length === 1
+                                ? 'día'
+                                : 'días'
+                        }}
+                    </summary>
+                    <ul class="space-y-2 text-sm">
+                        <li
+                            v-for="effort in group.stagnation.efforts"
+                            :key="effort.date"
+                            class="flex flex-wrap items-baseline justify-between gap-2 border-t pt-2"
+                        >
+                            <Link
+                                :href="historyLink(effort.workout)"
+                                class="jf-link"
+                                >{{ formattedDate(effort.date) }}</Link
+                            >
+                            <span
+                                >{{
+                                    effort.kg === null
+                                        ? ''
+                                        : format(effort.kg) + ' kg × '
+                                }}{{ effort.reps }} reps</span
+                            >
+                        </li>
+                    </ul>
+                </details>
+            </section>
             <section class="jf-card space-y-3">
                 <h2 class="text-xl font-bold">Récords personales</h2>
                 <p
