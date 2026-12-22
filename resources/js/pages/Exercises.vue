@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import MuscleMap from '@/components/MuscleMap.vue';
-import type { Muscle } from '@/types/muscle';
+import AnatomyDictionary from '@/components/AnatomyDictionary.vue';
+import type { AnatomyGroup, AnatomyNode, Muscle } from '@/types/muscle';
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import {
     Plus,
@@ -10,7 +11,7 @@ import {
     Dumbbell,
     ChartNoAxesCombined,
 } from '@lucide/vue';
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { exercisePerformance } from '@/routes';
 import { store, update, archive } from '@/routes/catalog';
 
@@ -36,15 +37,28 @@ type Fields = {
     is_bodyweight: boolean;
     is_unilateral: boolean;
     notes: string | null;
+    anatomy: number[];
     variants: string[];
 };
 type Exercise = Fields & { id: number; is_archived: boolean };
 const props = defineProps<{
     items: Exercise[];
-    muscles: Option[];
+    muscles: AnatomyGroup[];
+    nodes: AnatomyNode[];
     equipment: Option[];
     unit: string;
 }>();
+const dictionary = ref<HTMLDialogElement>();
+const lookup = computed(
+    () => new Map(props.nodes.map((node) => [node.id, node])),
+);
+function nodeLabel(id: number) {
+    const node = lookup.value.get(id);
+    if (!node) return '';
+    return node.parent_id
+        ? lookup.value.get(node.parent_id)?.name + ' · ' + node.name
+        : node.name;
+}
 const selected = ref<number | null>(null);
 const filters = ref(false);
 const advanced = ref(false);
@@ -68,6 +82,7 @@ const empty = (): Fields => ({
     is_bodyweight: false,
     is_unilateral: false,
     notes: '',
+    anatomy: [],
     variants: [],
 });
 const form = useForm(empty());
@@ -106,6 +121,7 @@ function openEditor(item?: Exercise) {
         editing.value = id;
         archived.value = is_archived;
         Object.assign(values, fields, {
+            anatomy: [...item.anatomy],
             variants: [...item.variants],
             secondary: [...item.secondary],
             additional_primary: [...item.additional_primary],
@@ -171,9 +187,9 @@ const filtered = computed(() =>
                 x.stabilizers.includes(muscle.value) ||
                 x.secondary.includes(muscle.value)) &&
             (!gear.value || x.equipment.includes(gear.value)) &&
-            normalize([x.name, ...x.variants].join(' ')).includes(
-                normalize(query.value),
-            ),
+            normalize(
+                [x.name, ...x.variants, ...x.anatomy.map(nodeLabel)].join(' '),
+            ).includes(normalize(query.value)),
     ),
 );
 const roleOptions = {
@@ -191,25 +207,36 @@ function assign(key: RoleKey, id: number) {
     clearRole(id);
     if (add) form[key].push(id);
 }
+function assigned(item: Fields) {
+    return props.muscles.filter(
+        (m) =>
+            m.id === item.primary ||
+            item.additional_primary.includes(m.id) ||
+            item.stabilizers.includes(m.id) ||
+            item.secondary.includes(m.id),
+    );
+}
+const targets = computed(() => assigned(form).filter((g) => g.source));
+watch(targets, (groups) => {
+    const valid = form.anatomy.filter((id) =>
+        groups.some((g) => g.id === lookup.value.get(id)?.muscle_group_id),
+    );
+    if (valid.length !== form.anatomy.length) form.anatomy = valid;
+});
 function groupsFor(item: Fields): Muscle[] {
-    return props.muscles
-        .filter(
-            (m) =>
-                m.id === item.primary ||
-                item.additional_primary.includes(m.id) ||
-                item.stabilizers.includes(m.id) ||
-                item.secondary.includes(m.id),
-        )
-        .map((m) => ({
-            slug: m.slug,
-            name: m.name,
-            role:
-                m.id === item.primary || item.additional_primary.includes(m.id)
-                    ? 'primary'
-                    : item.stabilizers.includes(m.id)
-                      ? 'stabilizer'
-                      : 'secondary',
-        }));
+    return assigned(item).map((m) => ({
+        details: item.anatomy
+            .filter((id) => lookup.value.get(id)?.muscle_group_id === m.id)
+            .map(nodeLabel),
+        slug: m.slug,
+        name: m.name,
+        role:
+            m.id === item.primary || item.additional_primary.includes(m.id)
+                ? 'primary'
+                : item.stabilizers.includes(m.id)
+                  ? 'stabilizer'
+                  : 'secondary',
+    }));
 }
 function labels(options: Option[], ids: (number | null)[]) {
     return options
@@ -243,6 +270,39 @@ function labels(options: Option[], ids: (number | null)[]) {
                 {{ state ? 'Archivados' : 'Mi catálogo' }} ·
                 {{ items.filter((i) => i.is_archived === state).length }}
             </button>
+            <button
+                class="jf-link min-h-10 text-sm"
+                @click="dictionary?.showModal()"
+            >
+                Diccionario anatómico
+            </button>
+            <dialog
+                ref="dictionary"
+                aria-labelledby="anatomy-title"
+                class="m-auto max-h-[90dvh] w-[94%] max-w-xl rounded-2xl border bg-card text-foreground backdrop:bg-black/65"
+            >
+                <div
+                    class="sticky top-0 z-10 flex items-center justify-between bg-card px-4 py-3"
+                >
+                    <h2 id="anatomy-title" class="text-xl font-bold">
+                        Diccionario anatómico
+                    </h2>
+                    <button
+                        aria-label="Cerrar diccionario"
+                        class="p-2"
+                        @click="dictionary?.close()"
+                    >
+                        <X />
+                    </button>
+                </div>
+                <div class="space-y-3 px-4 pb-4">
+                    <p class="text-sm text-muted-foreground">
+                        Los nombres de gimnasio orientan la búsqueda. Las
+                        porciones de un músculo pueden trabajar juntas.
+                    </p>
+                    <AnatomyDictionary :groups="muscles" :nodes="nodes" />
+                </div>
+            </dialog>
             <span role="status" class="text-sm">{{ notice }}</span>
         </div>
         <div
@@ -253,7 +313,7 @@ function labels(options: Option[], ids: (number | null)[]) {
                 v-model="query"
                 type="search"
                 aria-label="Buscar"
-                placeholder="Buscar ejercicio o variante"
+                placeholder="Ejercicio, variante o región"
             />
             <button
                 class="pill flex min-h-11 items-center gap-2"
@@ -532,6 +592,27 @@ function labels(options: Option[], ids: (number | null)[]) {
                     class="space-y-4"
                     @invalid.capture="advanced = true"
                 >
+                    <details
+                        v-if="targets.length"
+                        name="muscle-role"
+                        :key="editing ?? 'new'"
+                        class="rounded-xl border px-3"
+                    >
+                        <summary class="cursor-pointer py-3 font-semibold">
+                            Músculos y subdivisiones · {{ form.anatomy.length }}
+                        </summary>
+                        <p class="mb-3 text-sm text-muted-foreground">
+                            Elige un músculo completo o una o varias partes. Si
+                            lo dejas vacío, se conserva el grupo general.
+                        </p>
+                        <AnatomyDictionary
+                            v-model="form.anatomy"
+                            class="pb-3"
+                            :groups="targets"
+                            :nodes="nodes"
+                            editable
+                        />
+                    </details>
                     <MuscleMap
                         v-if="form.primary"
                         title="Vista previa"

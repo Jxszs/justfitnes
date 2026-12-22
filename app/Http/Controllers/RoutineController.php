@@ -64,7 +64,19 @@ class RoutineController extends Controller
             ->join('exercises as e', 'e.id', '=', 'link.exercise_id')
             ->join('muscle_groups as m', 'm.id', '=', 'link.muscle_group_id')
             ->where('e.user_id', $user->id)->whereNull('e.deleted_at')
-            ->orderBy('m.name')->get(['link.exercise_id', 'link.role', 'm.name', 'm.slug'])->groupBy('exercise_id');
+            ->orderBy('m.name')->get(['link.exercise_id', 'link.muscle_group_id', 'link.role', 'm.name', 'm.slug'])->groupBy('exercise_id');
+
+        $details = DB::table('exercise_anatomy as a')
+            ->join('anatomy_nodes as n', 'a.anatomy_node_id', '=', 'n.id')
+            ->leftJoin('anatomy_nodes as parent', 'parent.id', '=', 'n.parent_id')
+            ->whereIn('a.exercise_id', $muscles->keys())
+            ->get(['a.exercise_id', 'n.muscle_group_id', 'n.name', 'parent.name as parent'])
+            ->groupBy(fn ($n) => $n->exercise_id.':'.$n->muscle_group_id);
+        foreach ($muscles as $links) {
+            foreach ($links as $link) {
+                $link->details = $details->get($link->exercise_id.':'.$link->muscle_group_id, collect())->map(fn ($n) => $n->parent ? $n->parent.' · '.$n->name : $n->name)->values();
+            }
+        }
 
         return Inertia::render('Routines', [
             'musclesByExercise' => $muscles,

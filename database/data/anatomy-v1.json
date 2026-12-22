@@ -1,0 +1,822 @@
+[
+    {
+        "name": "Pecho",
+        "zone": "pecho",
+        "source": "https://www.kenhub.com/en/library/anatomy/major-pectoralis-muscle",
+        "keywords": "pectorales",
+        "muscles": [
+            {
+                "name": "Pectoral mayor",
+                "parts": [
+                    "Superior (clavicular)",
+                    "Media (esternocostal)",
+                    "Inferior (abdominal)"
+                ]
+            },
+            {
+                "name": "Pectoral menor",
+                "parts": []
+            },
+            {
+                "name": "Subclavio",
+                "parts": []
+            }
+        ]
+    },
+    {
+        "name": "Espalda",
+        "zone": "espalda",
+        "source": "https://www.kenhub.com/en/library/anatomy/overview-of-back-muscles",
+        "keywords": "dorsales lumbares erectores espinales",
+        "muscles": [
+            {
+                "name": "Dorsal ancho",
+                "parts": []
+            },
+            {
+                "name": "Trapecio",
+                "parts": [
+                    "Superior (descendente)",
+                    "Media (transversa)",
+                    "Inferior (ascendente)"
+                ]
+            },
+            {
+                "name": "Romboides mayor",
+                "parts": []
+            },
+            {
+                "name": "Romboides menor",
+                "parts": []
+            },
+            {
+                "name": "Elevador de la escápula",
+                "parts": []
+            },
+            {
+                "name": "Redondo mayor",
+                "parts": []
+            },
+            {
+                "name": "Iliocostal",
+                "parts": ["Lumbar", "Torácico", "Cervical"]
+            },
+            {
+                "name": "Longísimo",
+                "parts": ["Torácico", "Cervical", "De la cabeza"]
+            },
+            {
+                "name": "Espinoso",
+                "parts": ["Torácico", "Cervical", "De la cabeza"]
+            },
+            {
+                "name": "Semiespinoso",
+                "parts": ["Torácico", "Cervical", "De la cabeza"]
+            },
+            {
+                "name": "Multífidos",
+                "parts": ["Cervicales", "Torácicos", "Lumbares"]
+            },
+            {
+                "name": "Rotadores del dorso",
+                "parts": ["Cortos", "Largos"]
+            },
+            {
+                "name": "Interespinosos",
+                "parts": ["Cervicales", "Torácicos", "Lumbares"]
+            },
+            {
+                "name": "Intertransversos",
+                "parts": ["Cervicales", "Torácicos", "Lumbares"]
+            },
+            {
+                "name": "Serrato posterior superior",
+                "parts": []
+            },
+            {
+                "name": "Serrato posterior inferior",
+                "parts": []
+            }
+        ]
+    },
+    {
+        "name": "Hombros",
+        "zone": "hombros",
+        "source": "https://www.kenhub.com/en/library/anatomy/upper-limb-muscles-and-movements",
+        "keywords": "deltoides frontal medio trasero",
+        "muscles": [
+            {
+                "name": "Deltoides",
+                "parts": [
+                    "Anterior (clavicular)",
+                    "Lateral (acromial)",
+                    "Posterior (espinal)"
+                ]
+            }
+        ]
+    },
+    {
+        "name": "Manguito rotador",
+        "zone": "hombros",
+        "source": "https://www.kenhub.com/en/library/anatomy/upper-limb-muscles-and-movements",
+        "keywords": "rotadores del hombro",
+        "muscles": [
+            {
+                "name": "Supraespinoso",
+                "parts": []
+            },
+            {
+                "name": "Infraespinoso",
+                "parts": []
+            },
+            {
+                "name": "Redondo menor",
+                "parts": []
+            },
+            {
+                "name": "Subescapular",
+                "parts": []
+            }
+        ]
+    },
+    {
+        "name": "Bíceps",
+        "zone": "biceps",
+        "source": "https://www.kenhub.com/en/library/anatomy/upper-limb-muscles-and-movements",
+        "keywords": "flexores del codo",
+        "muscles": [
+            {
+                "name": "Bíceps braquial",
+                "parts": ["Cabeza larga", "Cabeza corta"]
+            },
+            {
+                "name": "Braquial",
+                "parts": []
+            },
+            {
+                "name": "Coracobraquial",
+                "parts": []
+            }
+        ]
+    },
+    {
+        "name": "Tríceps",
+        "zone": "triceps",
+        "source": "https://www.kenhub.com/en/library/anatomy/upper-limb-muscles-and-movements",
+        "keywords": "extensores del codo",
+        "muscles": [
+            {
+                "name": "Tríceps braquial",
+                "parts": [
+                    "Cabeza larga",
+                    "Cabeza lateral (externa)",
+                    "Cabeza medial (interna)"
+                ]
+            },
+            {
+                "name": "Ancóneo",
+                "parts": []
+            }
+        ]
+    },
+    {
+        "name": "Antebrazos",
+        "zone": "antebrazos",
+        "source": "https://www.kenhub.com/en/library/anatomy/upper-limb-muscles-and-movements",
+        "keywords": "agarre pronadores supinadores flexores extensores muñeca",
+        "muscles": [
+            {
+                "name": "Braquiorradial",
+                "parts": []
+            },
+            {
+                "name": "Pronador redondo",
+                "parts": ["Cabeza humeral", "Cabeza cubital"]
+            },
+            {
+                "name": "Pronador cuadrado",
+                "parts": []
+            },
+            {
+                "name": "Supinador",
+                "parts": []
+            },
+            {
+                "name": "Flexor radial del carpo",
+                "parts": []
+            },
+            {
+                "name": "Flexor cubital del carpo",
+                "parts": ["Cabeza humeral", "Cabeza cubital"]
+            },
+            {
+                "name": "Palmar largo",
+                "parts": []
+            },
+            {
+                "name": "Flexor superficial de los dedos",
+                "parts": ["Cabeza humerocubital", "Cabeza radial"]
+            },
+            {
+                "name": "Flexor profundo de los dedos",
+                "parts": []
+            },
+            {
+                "name": "Flexor largo del pulgar",
+                "parts": []
+            },
+            {
+                "name": "Extensor radial largo del carpo",
+                "parts": []
+            },
+            {
+                "name": "Extensor radial corto del carpo",
+                "parts": []
+            },
+            {
+                "name": "Extensor cubital del carpo",
+                "parts": []
+            },
+            {
+                "name": "Extensor de los dedos",
+                "parts": []
+            },
+            {
+                "name": "Extensor del meñique",
+                "parts": []
+            },
+            {
+                "name": "Extensor del índice",
+                "parts": []
+            },
+            {
+                "name": "Abductor largo del pulgar",
+                "parts": []
+            },
+            {
+                "name": "Extensor corto del pulgar",
+                "parts": []
+            },
+            {
+                "name": "Extensor largo del pulgar",
+                "parts": []
+            }
+        ]
+    },
+    {
+        "name": "Manos",
+        "zone": null,
+        "source": "https://www.kenhub.com/en/library/anatomy/hand-anatomy",
+        "keywords": "agarre tenar hipotenar",
+        "muscles": [
+            {
+                "name": "Abductor corto del pulgar",
+                "parts": []
+            },
+            {
+                "name": "Flexor corto del pulgar",
+                "parts": ["Cabeza superficial", "Cabeza profunda"]
+            },
+            {
+                "name": "Oponente del pulgar",
+                "parts": []
+            },
+            {
+                "name": "Aductor del pulgar",
+                "parts": ["Cabeza oblicua", "Cabeza transversa"]
+            },
+            {
+                "name": "Palmar corto",
+                "parts": []
+            },
+            {
+                "name": "Abductor del meñique",
+                "parts": []
+            },
+            {
+                "name": "Flexor corto del meñique",
+                "parts": []
+            },
+            {
+                "name": "Oponente del meñique",
+                "parts": []
+            },
+            {
+                "name": "Lumbricales de la mano",
+                "parts": ["I", "II", "III", "IV"]
+            },
+            {
+                "name": "Interóseos dorsales de la mano",
+                "parts": ["I", "II", "III", "IV"]
+            },
+            {
+                "name": "Interóseos palmares",
+                "parts": ["I", "II", "III"]
+            }
+        ]
+    },
+    {
+        "name": "Abdomen",
+        "zone": "abdomen",
+        "source": "https://www.kenhub.com/en/library/anatomy/muscles-of-the-trunk",
+        "keywords": "core abdominales oblicuos",
+        "muscles": [
+            {
+                "name": "Recto abdominal",
+                "parts": []
+            },
+            {
+                "name": "Oblicuo externo",
+                "parts": []
+            },
+            {
+                "name": "Oblicuo interno",
+                "parts": []
+            },
+            {
+                "name": "Transverso del abdomen",
+                "parts": []
+            },
+            {
+                "name": "Piramidal del abdomen",
+                "parts": []
+            },
+            {
+                "name": "Cuadrado lumbar",
+                "parts": []
+            },
+            {
+                "name": "Psoas menor",
+                "parts": []
+            }
+        ]
+    },
+    {
+        "name": "Tórax y respiración",
+        "zone": null,
+        "source": "https://www.kenhub.com/en/library/anatomy/muscles-of-the-trunk",
+        "keywords": "costillas serratos diafragma",
+        "muscles": [
+            {
+                "name": "Serrato anterior",
+                "parts": ["Superior", "Media", "Inferior"]
+            },
+            {
+                "name": "Diafragma",
+                "parts": [
+                    "Porción esternal",
+                    "Porción costal",
+                    "Porción lumbar"
+                ]
+            },
+            {
+                "name": "Intercostales externos",
+                "parts": []
+            },
+            {
+                "name": "Intercostales internos",
+                "parts": []
+            },
+            {
+                "name": "Intercostales íntimos",
+                "parts": []
+            },
+            {
+                "name": "Subcostales",
+                "parts": []
+            },
+            {
+                "name": "Transverso del tórax",
+                "parts": []
+            },
+            {
+                "name": "Elevadores de las costillas",
+                "parts": ["Cortos", "Largos"]
+            }
+        ]
+    },
+    {
+        "name": "Suelo pélvico",
+        "zone": null,
+        "source": "https://www.kenhub.com/en/library/anatomy/muscles-of-the-pelvic-floor",
+        "keywords": "core periné",
+        "muscles": [
+            {
+                "name": "Elevador del ano",
+                "parts": ["Puborrectal", "Pubococcígeo", "Iliococcígeo"]
+            },
+            {
+                "name": "Coccígeo",
+                "parts": []
+            }
+        ]
+    },
+    {
+        "name": "Cuello",
+        "zone": null,
+        "source": "https://www.kenhub.com/en/library/anatomy/muscles-of-the-neck-an-overview",
+        "keywords": "cervicales flexores extensores suboccipitales",
+        "muscles": [
+            {
+                "name": "Esternocleidomastoideo",
+                "parts": ["Cabeza esternal", "Cabeza clavicular"]
+            },
+            {
+                "name": "Platisma",
+                "parts": []
+            },
+            {
+                "name": "Escaleno anterior",
+                "parts": []
+            },
+            {
+                "name": "Escaleno medio",
+                "parts": []
+            },
+            {
+                "name": "Escaleno posterior",
+                "parts": []
+            },
+            {
+                "name": "Largo del cuello",
+                "parts": ["Oblicua superior", "Vertical", "Oblicua inferior"]
+            },
+            {
+                "name": "Largo de la cabeza",
+                "parts": []
+            },
+            {
+                "name": "Recto anterior de la cabeza",
+                "parts": []
+            },
+            {
+                "name": "Recto lateral de la cabeza",
+                "parts": []
+            },
+            {
+                "name": "Esplenio de la cabeza",
+                "parts": []
+            },
+            {
+                "name": "Esplenio del cuello",
+                "parts": []
+            },
+            {
+                "name": "Recto posterior mayor de la cabeza",
+                "parts": []
+            },
+            {
+                "name": "Recto posterior menor de la cabeza",
+                "parts": []
+            },
+            {
+                "name": "Oblicuo superior de la cabeza",
+                "parts": []
+            },
+            {
+                "name": "Oblicuo inferior de la cabeza",
+                "parts": []
+            },
+            {
+                "name": "Digástrico",
+                "parts": ["Vientre anterior", "Vientre posterior"]
+            },
+            {
+                "name": "Estilohioideo",
+                "parts": []
+            },
+            {
+                "name": "Milohioideo",
+                "parts": []
+            },
+            {
+                "name": "Genihioideo",
+                "parts": []
+            },
+            {
+                "name": "Esternohioideo",
+                "parts": []
+            },
+            {
+                "name": "Omohioideo",
+                "parts": ["Vientre superior", "Vientre inferior"]
+            },
+            {
+                "name": "Esternotiroideo",
+                "parts": []
+            },
+            {
+                "name": "Tirohioideo",
+                "parts": []
+            }
+        ]
+    },
+    {
+        "name": "Mandíbula",
+        "zone": null,
+        "source": "https://www.kenhub.com/en/library/anatomy/the-muscles-of-mastication",
+        "keywords": "masticación",
+        "muscles": [
+            {
+                "name": "Masetero",
+                "parts": ["Superficial", "Profunda"]
+            },
+            {
+                "name": "Temporal",
+                "parts": []
+            },
+            {
+                "name": "Pterigoideo medial",
+                "parts": ["Cabeza superficial", "Cabeza profunda"]
+            },
+            {
+                "name": "Pterigoideo lateral",
+                "parts": ["Cabeza superior", "Cabeza inferior"]
+            }
+        ]
+    },
+    {
+        "name": "Glúteos",
+        "zone": "gluteos",
+        "source": "https://www.kenhub.com/en/library/anatomy/hip-and-thigh-muscles",
+        "keywords": "abductores extensión de cadera",
+        "muscles": [
+            {
+                "name": "Glúteo mayor",
+                "parts": []
+            },
+            {
+                "name": "Glúteo medio",
+                "parts": []
+            },
+            {
+                "name": "Glúteo menor",
+                "parts": []
+            }
+        ]
+    },
+    {
+        "name": "Abductores de cadera",
+        "zone": null,
+        "source": "https://www.kenhub.com/en/library/anatomy/hip-and-thigh-muscles",
+        "keywords": "abducción tensor fascia lata",
+        "muscles": [
+            {
+                "name": "Tensor de la fascia lata",
+                "parts": []
+            }
+        ]
+    },
+    {
+        "name": "Rotadores de cadera",
+        "zone": null,
+        "source": "https://www.kenhub.com/en/library/anatomy/hip-and-thigh-muscles",
+        "keywords": "rotación externa pelvitrocantéreos",
+        "muscles": [
+            {
+                "name": "Piriforme",
+                "parts": []
+            },
+            {
+                "name": "Obturador interno",
+                "parts": []
+            },
+            {
+                "name": "Obturador externo",
+                "parts": []
+            },
+            {
+                "name": "Gemelo superior de la cadera",
+                "parts": []
+            },
+            {
+                "name": "Gemelo inferior de la cadera",
+                "parts": []
+            },
+            {
+                "name": "Cuadrado femoral",
+                "parts": []
+            }
+        ]
+    },
+    {
+        "name": "Flexores de cadera",
+        "zone": null,
+        "source": "https://www.kenhub.com/en/library/anatomy/hip-and-thigh-muscles",
+        "keywords": "iliopsoas psoas ilíaco",
+        "muscles": [
+            {
+                "name": "Psoas mayor",
+                "parts": []
+            },
+            {
+                "name": "Ilíaco",
+                "parts": []
+            },
+            {
+                "name": "Sartorio",
+                "parts": []
+            }
+        ]
+    },
+    {
+        "name": "Aductores",
+        "zone": "aductores",
+        "source": "https://www.kenhub.com/en/library/anatomy/hip-and-thigh-muscles",
+        "keywords": "cara interna muslo aducción",
+        "muscles": [
+            {
+                "name": "Aductor mayor",
+                "parts": ["Porción aductora", "Porción isquiotibial"]
+            },
+            {
+                "name": "Aductor largo",
+                "parts": []
+            },
+            {
+                "name": "Aductor corto",
+                "parts": []
+            },
+            {
+                "name": "Grácil",
+                "parts": []
+            },
+            {
+                "name": "Pectíneo",
+                "parts": []
+            }
+        ]
+    },
+    {
+        "name": "Cuádriceps",
+        "zone": "cuadriceps",
+        "source": "https://www.kenhub.com/en/library/anatomy/hip-and-thigh-muscles",
+        "keywords": "extensores rodilla pierna anterior",
+        "muscles": [
+            {
+                "name": "Recto femoral",
+                "parts": ["Cabeza directa", "Cabeza refleja"]
+            },
+            {
+                "name": "Vasto lateral (externo)",
+                "parts": []
+            },
+            {
+                "name": "Vasto medial (interno)",
+                "parts": []
+            },
+            {
+                "name": "Vasto intermedio",
+                "parts": []
+            }
+        ]
+    },
+    {
+        "name": "Isquiotibiales",
+        "zone": "isquiotibiales",
+        "source": "https://www.kenhub.com/en/library/anatomy/hip-and-thigh-muscles",
+        "keywords": "isquios femorales cadena posterior",
+        "muscles": [
+            {
+                "name": "Bíceps femoral",
+                "parts": ["Cabeza larga", "Cabeza corta"]
+            },
+            {
+                "name": "Semitendinoso",
+                "parts": []
+            },
+            {
+                "name": "Semimembranoso",
+                "parts": []
+            }
+        ]
+    },
+    {
+        "name": "Gemelos",
+        "zone": "gemelos",
+        "source": "https://www.kenhub.com/en/library/anatomy/leg-muscles",
+        "keywords": "pantorrillas tríceps sural sóleo",
+        "muscles": [
+            {
+                "name": "Gastrocnemio",
+                "parts": ["Cabeza medial (interna)", "Cabeza lateral (externa)"]
+            },
+            {
+                "name": "Sóleo",
+                "parts": []
+            },
+            {
+                "name": "Plantar",
+                "parts": []
+            }
+        ]
+    },
+    {
+        "name": "Rodilla, pierna y tobillo",
+        "zone": null,
+        "source": "https://www.kenhub.com/en/library/anatomy/leg-muscles",
+        "keywords": "tibiales peroneos fibulares dorsiflexión",
+        "muscles": [
+            {
+                "name": "Tibial anterior",
+                "parts": []
+            },
+            {
+                "name": "Tibial posterior",
+                "parts": []
+            },
+            {
+                "name": "Peroneo largo",
+                "parts": []
+            },
+            {
+                "name": "Peroneo corto",
+                "parts": []
+            },
+            {
+                "name": "Peroneo tercero",
+                "parts": []
+            },
+            {
+                "name": "Extensor largo de los dedos del pie",
+                "parts": []
+            },
+            {
+                "name": "Extensor largo del dedo gordo",
+                "parts": []
+            },
+            {
+                "name": "Flexor largo de los dedos del pie",
+                "parts": []
+            },
+            {
+                "name": "Flexor largo del dedo gordo",
+                "parts": []
+            },
+            {
+                "name": "Poplíteo",
+                "parts": []
+            },
+            {
+                "name": "Articular de la rodilla",
+                "parts": []
+            }
+        ]
+    },
+    {
+        "name": "Pies",
+        "zone": null,
+        "source": "https://www.kenhub.com/es/library/anatomia-es/musculos-del-pie",
+        "keywords": "planta arco plantar intrínsecos",
+        "muscles": [
+            {
+                "name": "Extensor corto de los dedos del pie",
+                "parts": []
+            },
+            {
+                "name": "Extensor corto del dedo gordo",
+                "parts": []
+            },
+            {
+                "name": "Abductor del dedo gordo",
+                "parts": []
+            },
+            {
+                "name": "Flexor corto del dedo gordo",
+                "parts": ["Cabeza medial", "Cabeza lateral"]
+            },
+            {
+                "name": "Aductor del dedo gordo",
+                "parts": ["Cabeza oblicua", "Cabeza transversa"]
+            },
+            {
+                "name": "Flexor corto de los dedos del pie",
+                "parts": []
+            },
+            {
+                "name": "Abductor del quinto dedo del pie",
+                "parts": []
+            },
+            {
+                "name": "Flexor corto del quinto dedo del pie",
+                "parts": []
+            },
+            {
+                "name": "Cuadrado plantar",
+                "parts": ["Cabeza medial", "Cabeza lateral"]
+            },
+            {
+                "name": "Lumbricales del pie",
+                "parts": ["I", "II", "III", "IV"]
+            },
+            {
+                "name": "Interóseos dorsales del pie",
+                "parts": ["I", "II", "III", "IV"]
+            },
+            {
+                "name": "Interóseos plantares",
+                "parts": ["I", "II", "III"]
+            }
+        ]
+    }
+]

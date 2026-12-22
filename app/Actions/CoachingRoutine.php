@@ -30,6 +30,7 @@ class CoachingRoutine
         $exercises = DB::table('exercises')->where('user_id', $coach)->whereIn('id', $exerciseIds)
             ->whereNull('deleted_at')->where('is_archived', false)->get()->keyBy('id');
         $groups = DB::table('exercise_muscle_group')->whereIn('exercise_id', $exercises->keys())->get()->groupBy('exercise_id');
+        $details = DB::table('exercise_anatomy')->whereIn('exercise_id', $exercises->keys())->get()->groupBy('exercise_id');
         $equipment = DB::table('exercise_equipment')->whereIn('exercise_id', $exercises->keys())->get()->groupBy('exercise_id');
         $variants = DB::table('exercise_variants')->where('user_id', $coach)->whereIn('id', $rows->pluck('variant')->filter())
             ->whereNull('deleted_at')->get()->keyBy('id');
@@ -46,6 +47,7 @@ class CoachingRoutine
                     'name', 'normalized_name', 'type', 'tracking_mode', 'default_weight_unit', 'supports_weight',
                     'supports_reps', 'supports_duration', 'supports_distance', 'is_unilateral', 'is_bodyweight',
                 ]),
+                'anatomy' => $details->get($exercise->id, collect())->pluck('anatomy_node_id')->all(),
                 'muscles' => $groups->get($exercise->id, collect())->map(fn ($group) => ['muscle_group_id' => $group->muscle_group_id, 'role' => $group->role])->all(),
                 'equipment' => $equipment->get($exercise->id, collect())->pluck('equipment_id')->all(),
                 'variants' => [],
@@ -78,6 +80,9 @@ class CoachingRoutine
                 $links = ['exercise_id' => $exercise, 'created_at' => now(), 'updated_at' => now()];
                 foreach ($entry['muscles'] as $muscle) {
                     DB::table('exercise_muscle_group')->insert($links + $muscle);
+                }
+                foreach ($entry['anatomy'] ?? [] as $node) {
+                    DB::table('exercise_anatomy')->insert(['exercise_id' => $exercise, 'anatomy_node_id' => $node]);
                 }
                 foreach ($entry['equipment'] as $equipment) {
                     DB::table('exercise_equipment')->insert($links + ['equipment_id' => $equipment]);

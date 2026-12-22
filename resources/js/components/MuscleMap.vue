@@ -7,6 +7,9 @@ import type { Muscle } from '@/types/muscle';
 
 const props = defineProps<{ groups: Muscle[]; title: string }>();
 
+const details = computed(() => [
+    ...new Set(props.groups.flatMap((g) => g.details ?? [])),
+]);
 const model = useStorage('justfit:anatomy-model', 'male');
 const female = computed(() => model.value === 'female');
 const boxes = computed(() =>
@@ -41,6 +44,8 @@ function role(slug: string) {
         roles.find(
             (key) =>
                 grouped.value[key].has(slug) ||
+                (slug === 'hombros' &&
+                    grouped.value[key].has('manguito-rotador')) ||
                 grouped.value[key].has('cuerpo-completo'),
         ) ?? 'neutral'
     );
@@ -95,7 +100,19 @@ function role(slug: string) {
             </select>
         </figcaption>
     </figure>
-    <p v-else class="text-xs text-muted-foreground">
+    <div
+        v-if="groups.length && details.length"
+        class="mt-2 flex flex-wrap gap-1"
+        aria-label="Detalle anatómico"
+    >
+        <span
+            v-for="detail in details"
+            :key="detail"
+            class="rounded-lg bg-muted px-2 py-1 text-xs"
+            >{{ detail }}</span
+        >
+    </div>
+    <p v-if="!groups.length" class="text-xs text-muted-foreground">
         Sin grupos musculares asignados.
     </p>
 </template>

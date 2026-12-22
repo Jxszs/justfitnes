@@ -38,6 +38,15 @@ await test(
         await page.locator('[data-test=login-button]').click();
         await page.waitForURL('**/dashboard*');
         await page.goto('/exercises');
+        await button(page, 'Diccionario anatómico').click();
+        const dictionary = page.getByRole('dialog', {
+            name: 'Diccionario anatómico',
+        });
+        await dictionary.getByRole('searchbox').fill('pecho superior');
+        await dictionary
+            .getByText('Superior (clavicular)', { exact: true })
+            .waitFor();
+        await button(page, 'Cerrar diccionario').click();
         await page
             .getByRole('button', { name: /Press de banca/ })
             .first()
@@ -59,6 +68,16 @@ await test(
         await button(page, 'Editar').click();
         await button(page, 'Opciones avanzadas').click();
         const editor = page.locator('dialog[open]');
+        await editor
+            .locator('summary')
+            .filter({ hasText: 'Músculos y subdivisiones' })
+            .click();
+        await button(editor, 'Pectoral mayor · Superior (clavicular)').click();
+        await editor
+            .getByText('Pectoral mayor · Superior (clavicular)', {
+                exact: true,
+            })
+            .waitFor();
         await editor.getByText(/Secundarios .opcional/).click();
         await editor
             .getByRole('button', { name: 'Tríceps', exact: true })
