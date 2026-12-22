@@ -20,6 +20,42 @@ class ExercisePerformance
             ->whereNull('w.deleted_at')->whereNull('e.deleted_at')->whereNull('s.deleted_at');
     }
 
+    /** @return array{roots:array<int,array<int,int>>,series:array<string,array{kind:string,points:list<array{date:string,kg:float}>}>} */
+    public function routineLoads(int $owner): array
+    {
+        $templates = $this->lineage->templates($owner);
+        $chains = $this->lineage->chains($templates);
+        $columns = ['w.session_template_id', 'w.id', 'w.started_on_local_date', 'e.order_index', 'e.exercise_id', 'e.exercise_variant_id', 'e.tracking_mode', 's.actual_load_type', 's.actual_load_scope', 's.side'];
+        $rows = $this->confirmed($owner)->whereNotNull('w.session_template_id')
+            ->whereIn('s.actual_load_type', ['external', 'added'])->whereNotNull('s.actual_weight_milli')
+            ->select($columns)->selectRaw("MAX(s.actual_weight_milli * CASE WHEN s.actual_weight_unit = 'lb' THEN 0.45359237 ELSE 1 END) as peak")
+            ->groupBy(...$columns)->orderByDesc('w.started_on_local_date')->orderByDesc('w.id')->orderBy('s.actual_load_type')->orderBy('s.actual_load_scope')->orderBy('s.side');
+        $series = [];
+        foreach ($rows->cursor() as $row) {
+            $chain = $chains[$row->session_template_id] ?? [];
+            if (! $chain) {
+                continue;
+            }
+            $key = implode(':', [end($chain), $row->order_index, $row->exercise_id, $row->exercise_variant_id ?? 0, $row->tracking_mode]);
+            $kind = implode(':', [$row->actual_load_type, $row->actual_load_scope, $row->side]);
+            // Compare the same load and side as the latest recorded effort.
+            $series[$key] ??= ['kind' => $kind, 'points' => []];
+            if ($series[$key]['kind'] === $kind && count($series[$key]['points']) < 6) {
+                $series[$key]['points'][] = ['date' => $row->started_on_local_date, 'kg' => round($row->peak / 1000, 3)];
+            }
+        }
+        $loads = [];
+        foreach ($templates as $template) {
+            $chain = $chains[$template->id] ?? [];
+            if (! $chain) {
+                continue;
+            }
+            $loads[$template->version][$template->order_index] = $chain[array_key_last($chain)];
+        }
+
+        return ['roots' => $loads, 'series' => $series];
+    }
+
     /** @return list<array{id: string, name: string}> */
     public function choices(int $owner): array
     {

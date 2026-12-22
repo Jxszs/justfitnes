@@ -303,6 +303,13 @@ await test(
         await session
             .getByText('Elevaciones laterales', { exact: true })
             .waitFor();
+        const disclosure = session
+            .getByRole('button', { name: /Elevaciones laterales/ })
+            .first();
+        if ((await disclosure.getAttribute('aria-expanded')) === 'true')
+            await disclosure.click();
+        await disclosure.click();
+        await session.getByText(/Sin cargas confirmadas/).waitFor();
         await session
             .getByRole('link', { name: 'Ver progreso', exact: true })
             .first()

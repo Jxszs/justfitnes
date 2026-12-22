@@ -184,3 +184,13 @@ it('does not count the time waiting for connectivity after finishing', function 
     $this->assertDatabaseHas('workout_sessions', ['id' => $this->id, 'duration_seconds' => 1500, 'finished_at' => $finish->toDateTimeString()]);
     $this->assertDatabaseHas('scheduled_sessions', ['id' => $this->slot, 'completed_at' => $finish->toDateTimeString()]);
 });
+
+it('shows dated routine slots and confirmed peaks only for the matching template and owner', function () {
+    $this->patchJson($this->url, logSet())->assertOk();
+    $this->get('/routines')->assertInertia(fn (Assert $p) => $p->where('plans.0.versions.0.calendar.2027-01-04', [0])->where('plans.0.versions.0.calendar.2027-01-05', [1])->has('plans.0.versions.0.loads', 0));
+    $this->patchJson($this->url, logCommand('partial', 2))->assertOk();
+    $this->get('/routines')->assertInertia(fn (Assert $p) => $p->has('plans.0.versions.0.loads', 1)->where('plans.0.versions.0.loads.0:0.points.0.kg', 52.125)->missing('plans.0.versions.0.loads.1:0'));
+    DB::table('workout_sets')->update(['actual_weight_unit' => 'lb', 'actual_weight_milli' => 100000, 'is_completed' => true]);
+    $this->get('/routines')->assertInertia(fn (Assert $p) => $p->has('plans.0.versions.0.loads.0:0.points', 1)->where('plans.0.versions.0.loads.0:0.points.0.kg', 45.359));
+    $this->actingAs(User::factory()->create())->get('/routines')->assertInertia(fn (Assert $p) => $p->has('plans', 0));
+});

@@ -6,6 +6,7 @@ use App\Actions\ExtendRoutine;
 use App\Actions\PublishRoutine;
 use App\Actions\RoutineLifecycle;
 use App\Actions\RoutineStarters;
+use App\Queries\ExercisePerformance;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -15,16 +16,37 @@ use Inertia\Response;
 
 class RoutineController extends Controller
 {
-    public function index(Request $request, RoutineStarters $starters): Response
+    public function index(Request $request, RoutineStarters $starters, ExercisePerformance $performance): Response
     {
         $user = $request->user();
         abort_if($user === null, 403);
         $plans = DB::table('routines')->where('user_id', $user->id)->whereNull('deleted_at')
             ->orderByDesc('is_main')->orderByDesc('updated_at')->get(['id', 'status', 'name', 'auto_activate']);
         $versions = DB::table('routine_versions')->where('user_id', $user->id)
-            ->orderByDesc('version_number')->get(['routine_id', 'version_number', 'snapshot', 'published_at']);
+            ->orderByDesc('version_number')->get(['id', 'routine_id', 'version_number', 'snapshot', 'published_at']);
+        $loads = $performance->routineLoads($user->id);
+        $calendar = DB::table('scheduled_sessions as s')->join('session_templates as t', 't.id', '=', 's.session_template_id')
+            ->where('s.user_id', $user->id)->where('t.user_id', $user->id)->whereNull('s.deleted_at')
+            ->orderBy('s.scheduled_date')->orderBy('s.order_index')
+            ->get(['t.routine_version_id', 't.order_index', 's.scheduled_date'])->groupBy('routine_version_id');
         foreach ($versions as $version) {
+            $version->calendar = [];
+            foreach ($calendar->get($version->id, []) as $slot) {
+                $version->calendar[$slot->scheduled_date][] = $slot->order_index - 1;
+            }
             $version->snapshot = json_decode($version->snapshot, true, 512, JSON_THROW_ON_ERROR);
+            $version->loads = [];
+            foreach ($version->snapshot['sessions'] as $i => $session) {
+                $root = $loads['roots'][$version->id][$i + 1] ?? null;
+                foreach ($session['rows'] as $j => $row) {
+                    $key = implode(':', [$root, $j + 1, $row['exercise'], $row['variant'] ?? 0, $row['mode'] ?? '']);
+                    if (isset($loads['series'][$key])) {
+                        $series = $loads['series'][$key];
+                        $series['points'] = array_reverse($series['points']);
+                        $version->loads[$i.':'.$j] = $series;
+                    }
+                }
+            }
         }
         $history = $versions->groupBy('routine_id');
         foreach ($plans as $plan) {
