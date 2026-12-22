@@ -48,6 +48,14 @@ await test(
             .locator('article')
             .getByRole('button', { name: /Press de banca/ });
         await press.click();
+        const muscleMap = page.getByRole('figure', {
+            name: 'Músculos del ejercicio',
+        });
+        await muscleMap
+            .locator('[data-group="pecho"][data-role="primary"]')
+            .first()
+            .waitFor();
+        assert.equal(await muscleMap.locator('svg').count(), 2);
         await button(page, 'Editar').click();
         await button(page, 'Opciones avanzadas').click();
         await page.getByText('Secundarios (opcional)').waitFor();
@@ -310,12 +318,24 @@ await test(
         await session
             .getByText('Elevaciones laterales', { exact: true })
             .waitFor();
+        const sessionMap = session.getByRole('figure', {
+            name: 'Músculos de la sesión',
+        });
+        await sessionMap
+            .locator('[data-group="hombros"][data-role="primary"]')
+            .first()
+            .waitFor();
         const disclosure = session
             .getByRole('button', { name: /Elevaciones laterales/ })
             .first();
         if ((await disclosure.getAttribute('aria-expanded')) === 'true')
             await disclosure.click();
         await disclosure.click();
+        await session
+            .getByRole('figure', { name: 'Músculos del ejercicio' })
+            .locator('[data-group="hombros"][data-role="primary"]')
+            .first()
+            .waitFor();
         await session.getByText(/Sin cargas confirmadas/).waitFor();
         await session
             .getByRole('link', { name: 'Ver progreso', exact: true })

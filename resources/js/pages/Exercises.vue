@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import MuscleMap from '@/components/MuscleMap.vue';
+import type { Muscle } from '@/types/muscle';
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import {
     Plus,
@@ -166,6 +168,15 @@ const filtered = computed(() =>
             ),
     ),
 );
+function groupsFor(item: Exercise): Muscle[] {
+    return props.muscles
+        .filter((m) => m.id === item.primary || item.secondary.includes(m.id))
+        .map((m) => ({
+            slug: m.slug,
+            name: m.name,
+            role: m.id === item.primary ? 'primary' : 'secondary',
+        }));
+}
 function labels(options: Option[], ids: (number | null)[]) {
     return options
         .filter((o) => ids.includes(o.id))
@@ -291,6 +302,10 @@ function labels(options: Option[], ids: (number | null)[]) {
                     v-if="selected === item.id"
                     class="space-y-2 px-4 pb-3 sm:pl-12"
                 >
+                    <MuscleMap
+                        title="Músculos del ejercicio"
+                        :groups="groupsFor(item)"
+                    />
                     <p class="text-muted-foreground">
                         {{ types[item.type] }} · {{ modes[item.tracking_mode] }}
                         {{ item.default_weight_unit }}
@@ -298,19 +313,13 @@ function labels(options: Option[], ids: (number | null)[]) {
                         {{ item.is_bodyweight ? ' · Corporal' : '' }}
                     </p>
                     <details
-                        v-if="
-                            item.secondary.length ||
-                            item.variants.length ||
-                            item.notes
-                        "
+                        v-if="item.variants.length || item.notes"
                         class="space-y-2"
                     >
                         <summary class="cursor-pointer py-2 font-semibold">
-                            Variantes, músculos y notas
+                            Variantes y notas
                         </summary>
-                        <p v-if="item.secondary.length">
-                            Secundarios · {{ labels(muscles, item.secondary) }}
-                        </p>
+
                         <p v-if="item.variants.length">
                             Variantes · {{ item.variants.join(' · ') }}
                         </p>

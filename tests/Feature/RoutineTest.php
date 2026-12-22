@@ -20,7 +20,7 @@ it('keeps separate targets and ordered sets across templates', function () {
     $this->post('/routines', planPayload())->assertSessionHasNoErrors();
     $this->assertDatabaseCount('template_sets', 6);
     expect(DB::table('template_exercises')->orderBy('id')->pluck('target_weight_milli')->all())->toBe([50125, 80000]);
-    $this->get('/routines')->assertInertia(fn (Assert $p) => $p->component('Routines')->has('plans', 1)->where('plans.0.versions.0.snapshot.sessions.1.rows.0.min', 4)->where('catalog.0.variants.0.name', 'Inclinado'));
+    $this->get('/routines')->assertInertia(fn (Assert $p) => $p->component('Routines')->has('plans', 1)->where('musclesByExercise.1.0.slug', 'pecho')->where('musclesByExercise.1.0.role', 'primary')->where('plans.0.versions.0.snapshot.sessions.1.rows.0.min', 4)->where('catalog.0.variants.0.name', 'Inclinado'));
 });
 it('publishes immutable versions and rejects stale saves', function () {
     $this->post('/routines', planPayload());
@@ -56,7 +56,7 @@ it('does not expose plans or allow cross-account references', function () {
     $data = planPayload();
     $this->post('/routines', $data);
     $id = DB::table('routines')->value('id');
-    $this->actingAs(User::factory()->create())->get('/routines')->assertInertia(fn (Assert $p) => $p->has('plans', 0)->has('catalog', 0));
+    $this->actingAs(User::factory()->create())->get('/routines')->assertInertia(fn (Assert $p) => $p->has('plans', 0)->has('catalog', 0)->has('musclesByExercise', 0));
     $this->post('/routines', $data)->assertSessionHasErrors('sessions');
     $this->put("/routines/$id", $data)->assertNotFound();
     $this->patch("/routines/$id", ['action' => 'archive'])->assertNotFound();

@@ -60,7 +60,14 @@ class RoutineController extends Controller
             $item->variants = $variants->get($item->id, []);
         }
 
+        $muscles = DB::table('exercise_muscle_group as link')
+            ->join('exercises as e', 'e.id', '=', 'link.exercise_id')
+            ->join('muscle_groups as m', 'm.id', '=', 'link.muscle_group_id')
+            ->where('e.user_id', $user->id)->whereNull('e.deleted_at')
+            ->orderBy('m.name')->get(['link.exercise_id', 'link.role', 'm.name', 'm.slug'])->groupBy('exercise_id');
+
         return Inertia::render('Routines', [
+            'musclesByExercise' => $muscles,
             'plans' => $plans, 'catalog' => $catalog, 'starters' => $starters->choices(),
             'today' => now($user->preferences->timezone ?? 'UTC')->toDateString(),
             'distanceUnit' => $user->preferences->preferred_distance_unit ?? 'km',

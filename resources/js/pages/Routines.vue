@@ -3,6 +3,7 @@ import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
 import { Layers3 } from '@lucide/vue';
 import { ref, computed, nextTick } from 'vue';
 import { importStarter, store, update, transition } from '@/routes/plans';
+import type { Muscle } from '@/types/muscle';
 import RoutineSession from '@/components/RoutineSession.vue';
 import type { Draft, Row, Session, Version } from '@/types/routine';
 import { exercises } from '@/routes';
@@ -30,6 +31,7 @@ type Plan = {
 };
 const props = defineProps<{
     plans: Plan[];
+    musclesByExercise: Record<number, Muscle[]>;
     catalog: Item[];
     distanceUnit: string;
     today: string;
@@ -501,6 +503,7 @@ function summary(r: Row) {
                     :version="version(p)"
                     :today="today"
                     :summary="summary"
+                    :muscles-by-exercise="musclesByExercise"
                 />
                 <details v-if="selected[p.id]" class="rounded-xl border p-3">
                     <summary class="cursor-pointer font-semibold">

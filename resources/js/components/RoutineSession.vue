@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import MuscleMap from '@/components/MuscleMap.vue';
+import type { Muscle } from '@/types/muscle';
 import { Link } from '@inertiajs/vue3';
 import {
     ChevronDown,
@@ -12,6 +14,7 @@ import type { Version, Row } from '@/types/routine';
 
 const props = defineProps<{
     version: Version;
+    musclesByExercise: Record<number, Muscle[]>;
     today: string;
     summary: (row: Row) => string;
 }>();
@@ -56,11 +59,16 @@ const index = computed(
               )),
 );
 const current = computed(() => sessions.value[index.value]);
-const expanded = ref(0);
+const groupsFor = (row: Row) =>
+    row.exercise ? (props.musclesByExercise[row.exercise] ?? []) : [];
+const sessionMuscles = computed(
+    () => current.value?.rows.flatMap(groupsFor) ?? [],
+);
+const expanded = ref(-1);
 function choose(value: string, session: number | null = null) {
     chosen.value = value;
     manual.value = session;
-    expanded.value = 0;
+    expanded.value = -1;
 }
 function move(offset: number) {
     const start = weeks.value[position.value + offset];
@@ -215,7 +223,7 @@ function change(j: number) {
             @click="
                 chosen = null;
                 manual = null;
-                expanded = 0;
+                expanded = -1;
             "
         >
             Volver a la semana
@@ -256,7 +264,12 @@ function change(j: number) {
                 {{ s.name }}
             </button>
         </details>
-        <template v-if="current">
+        <template v-if="current"
+            ><MuscleMap
+                v-if="current.rows.length"
+                title="Músculos de la sesión"
+                :groups="sessionMuscles"
+            />
             <p v-if="current.notes" class="text-sm">{{ current.notes }}</p>
             <p v-if="!current.rows.length">
                 Esta sesión todavía no tiene ejercicios.
@@ -321,7 +334,14 @@ function change(j: number) {
                                 :class="{ 'rotate-180': expanded === j }"
                             />
                         </button>
-                        <div v-if="expanded === j" class="px-4 pb-3">
+                        <div
+                            v-if="expanded === j"
+                            class="space-y-3 px-2 pb-3 sm:px-4"
+                        >
+                            <MuscleMap
+                                title="Músculos del ejercicio"
+                                :groups="groupsFor(r)"
+                            />
                             <div v-if="load(j)" class="mx-auto max-w-lg">
                                 <div
                                     class="flex flex-wrap justify-between gap-1 text-xs"
