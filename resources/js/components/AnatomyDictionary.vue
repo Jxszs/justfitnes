@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AnatomyExplorer from '@/components/AnatomyExplorer.vue';
 import { computed, ref } from 'vue';
 import type { AnatomyGroup, AnatomyNode } from '@/types/muscle';
 const props = defineProps<{
@@ -7,6 +8,7 @@ const props = defineProps<{
     editable?: boolean;
 }>();
 const selection = defineModel<number[]>({ default: () => [] });
+const explorer = ref<InstanceType<typeof AnatomyExplorer>>();
 const query = ref('');
 const normal = (s: string) =>
     s
@@ -104,7 +106,17 @@ function toggle(node: AnatomyNode) {
                         />{{ m.name
                         }}{{ m.parts.length ? ' (completo)' : '' }}</label
                     >
-                    <strong v-else>{{ m.name }}</strong>
+                    <button
+                        type="button"
+                        v-else
+                        class="flex min-h-11 w-full cursor-pointer items-center justify-between gap-3 text-left"
+                        @click="explorer?.open(group.name, m.name)"
+                    >
+                        <strong>{{ m.name }}</strong
+                        ><span class="jf-link shrink-0 text-xs"
+                            >Ver mapa ↗</span
+                        >
+                    </button>
                     <div
                         v-if="m.parts.length"
                         class="mt-1 flex flex-wrap gap-1"
@@ -121,11 +133,19 @@ function toggle(node: AnatomyNode) {
                                 {{ selection.includes(part.id) ? '✓ ' : ''
                                 }}{{ part.name }}
                             </button>
-                            <span
+                            <button
+                                type="button"
                                 v-else
-                                class="rounded-md bg-muted px-2 py-1 text-xs"
-                                >{{ part.name }}</span
+                                class="min-h-11 cursor-pointer rounded-md bg-muted px-2 py-1 text-xs"
+                                @click="
+                                    explorer?.open(
+                                        group.name,
+                                        m.name + ' · ' + part.name,
+                                    )
+                                "
                             >
+                                {{ part.name }}
+                            </button>
                         </template>
                     </div>
                 </div>
@@ -139,5 +159,6 @@ function toggle(node: AnatomyNode) {
                 >Referencia anatómica ↗</a
             >
         </details>
+        <AnatomyExplorer v-if="!editable" ref="explorer" />
     </div>
 </template>

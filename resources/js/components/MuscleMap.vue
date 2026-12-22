@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import { useStorage } from '@vueuse/core';
-import { femaleAnatomy } from '@/lib/femaleAnatomy';
-import { anatomy } from '@/lib/anatomy';
+import BodyView from '@/components/BodyView.vue';
+import AnatomyExplorer from '@/components/AnatomyExplorer.vue';
+import { selectedMarks } from '@/lib/muscleAtlas';
 import type { Muscle } from '@/types/muscle';
 
 const props = defineProps<{ groups: Muscle[]; title: string }>();
@@ -12,11 +13,17 @@ const details = computed(() => [
 ]);
 const model = useStorage('justfit:anatomy-model', 'male');
 const female = computed(() => model.value === 'female');
-const boxes = computed(() =>
-    female.value
-        ? ['-50 -40 734 1538', '776 -32 734 1538']
-        : ['0 0 724 1448', '724 0 724 1448'],
+const explorer = ref<InstanceType<typeof AnatomyExplorer>>();
+const detailed = ref(true);
+const display = computed(() =>
+    detailed.value
+        ? props.groups
+        : props.groups.map((g) => ({ ...g, details: [] })),
 );
+const marks = computed(() => selectedMarks(display.value));
+function explore(group: string, label?: string) {
+    explorer.value?.open(group, label);
+}
 const roles = ['primary', 'secondary', 'stabilizer'] as const;
 const grouped = computed(() => {
     const result = {
@@ -38,33 +45,18 @@ const grouped = computed(() => {
     }
     return result;
 });
-function role(slug: string) {
-    if (!slug) return 'neutral';
-    return (
-        roles.find(
-            (key) =>
-                grouped.value[key].has(slug) ||
-                (slug === 'hombros' &&
-                    grouped.value[key].has('manguito-rotador')) ||
-                grouped.value[key].has('cuerpo-completo'),
-        ) ?? 'neutral'
-    );
-}
 </script>
 <template>
     <figure v-if="groups.length" class="muscle-map" :aria-label="title">
         <div class="figures" aria-hidden="true">
-            <div v-for="(view, i) in female ? femaleAnatomy : anatomy" :key="i">
-                <svg :viewBox="boxes[i]">
-                    <g
-                        v-for="(part, j) in view"
-                        :key="j"
-                        :data-group="part.slug"
-                        :data-role="role(part.slug)"
-                    >
-                        <path v-for="(d, n) in part.paths" :key="n" :d="d" />
-                    </g>
-                </svg>
+            <div v-for="i in [0, 1]" :key="i">
+                <BodyView
+                    :side="i"
+                    :female="female"
+                    :groups="display"
+                    :marks="marks"
+                    @explore="explore"
+                />
                 <span>{{ i === 0 ? 'Frente' : 'Espalda' }}</span>
             </div>
         </div>
@@ -98,19 +90,35 @@ function role(slug: string) {
                 <option value="male">Masculino</option>
                 <option value="female">Femenino</option>
             </select>
+            <button
+                v-if="details.length"
+                type="button"
+                class="atlas-link"
+                :aria-pressed="detailed"
+                @click="detailed = !detailed"
+            >
+                {{ detailed ? 'Ver grupos' : 'Ver subdivisiones' }}
+            </button>
+            <button type="button" class="atlas-link" @click="explorer?.open()">
+                Explorar mapa ↗
+            </button>
         </figcaption>
     </figure>
+    <AnatomyExplorer ref="explorer" :groups="groups" />
     <div
         v-if="groups.length && details.length"
         class="mt-2 flex flex-wrap gap-1"
         aria-label="Detalle anatómico"
     >
-        <span
+        <button
+            type="button"
+            @click="explorer?.open(undefined, detail)"
             v-for="detail in details"
             :key="detail"
-            class="rounded-lg bg-muted px-2 py-1 text-xs"
-            >{{ detail }}</span
+            class="min-h-11 cursor-pointer rounded-lg bg-muted px-2 py-1 text-xs"
         >
+            {{ detail }}
+        </button>
     </div>
     <p v-if="!groups.length" class="text-xs text-muted-foreground">
         Sin grupos musculares asignados.
@@ -139,16 +147,13 @@ function role(slug: string) {
 .figures div {
     width: 50%;
 }
-svg {
-    width: 100%;
-    height: auto;
+.atlas-link {
     display: block;
-}
-g {
-    fill: var(--shade, #555e70);
-    stroke: #181b22;
-    stroke-width: 3;
-    stroke-linejoin: round;
+    cursor: pointer;
+    color: var(--lime);
+    font-weight: 650;
+    min-height: 44px;
+    text-align: left;
 }
 [data-role='primary'] {
     --shade: #ff625c;
@@ -196,11 +201,6 @@ b:before {
     background: currentColor;
     border-radius: 50%;
     margin-right: 5px;
-}
-@media (prefers-reduced-motion: no-preference) {
-    g {
-        transition: fill 0.2s;
-    }
 }
 @container (max-width:255px) {
     .figures {

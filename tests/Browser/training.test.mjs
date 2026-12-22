@@ -98,6 +98,21 @@ await test(
             .locator('[data-role="stabilizer"][data-group="abdomen"]')
             .first()
             .waitFor();
+        const upper = preview.locator(
+            '[data-muscle="Pectoral mayor · Superior (clavicular)"][data-role="primary"]',
+        );
+        await upper.first().waitFor();
+        await button(preview, 'Ver grupos').click();
+        assert.equal(await upper.count(), 0);
+        await button(preview, 'Ver subdivisiones').click();
+        await upper.locator('path').first().click();
+        const atlas = page.getByRole('dialog', { name: 'Atlas muscular' });
+        await atlas
+            .locator(
+                '.zoom [data-role="focus"][data-muscle="Pectoral mayor · Superior (clavicular)"]',
+            )
+            .waitFor();
+        await button(atlas, 'Cerrar atlas').click();
         await preview.getByLabel('Modelo anatómico').selectOption('male');
         await button(page, 'Cerrar').click();
         await page.goto('/settings/sports');
