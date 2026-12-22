@@ -1,48 +1,56 @@
 <script setup lang="ts">
 import { computed } from 'vue';
+import { useStorage } from '@vueuse/core';
+import { femaleAnatomy } from '@/lib/femaleAnatomy';
 import { anatomy } from '@/lib/anatomy';
 import type { Muscle } from '@/types/muscle';
 
 const props = defineProps<{ groups: Muscle[]; title: string }>();
-const primary = computed(
-    () =>
-        new Map(
-            props.groups
-                .filter((m) => m.role === 'primary')
-                .map((m) => [m.slug, m.name]),
-        ),
+
+const model = useStorage('justfit:anatomy-model', 'male');
+const female = computed(() => model.value === 'female');
+const boxes = computed(() =>
+    female.value
+        ? ['-50 -40 734 1538', '776 -32 734 1538']
+        : ['0 0 724 1448', '724 0 724 1448'],
 );
-const secondary = computed(
-    () =>
-        new Map(
-            props.groups
-                .filter(
-                    (m) =>
-                        m.role === 'secondary' &&
-                        !primary.value.has(m.slug) &&
-                        !primary.value.has('cuerpo-completo'),
-                )
-                .map((m) => [m.slug, m.name]),
-        ),
-);
+const roles = ['primary', 'secondary', 'stabilizer'] as const;
+const grouped = computed(() => {
+    const result = {
+        primary: new Map<string, string>(),
+        secondary: new Map<string, string>(),
+        stabilizer: new Map<string, string>(),
+    };
+    const seen = new Set<string>();
+    for (const key of roles) {
+        for (const m of props.groups) {
+            if (
+                m.role === key &&
+                !seen.has(m.slug) &&
+                !seen.has('cuerpo-completo')
+            )
+                result[key].set(m.slug, m.name);
+        }
+        for (const slug of result[key].keys()) seen.add(slug);
+    }
+    return result;
+});
 function role(slug: string) {
     if (!slug) return 'neutral';
-    if (primary.value.has(slug) || primary.value.has('cuerpo-completo'))
-        return 'primary';
-    if (secondary.value.has(slug) || secondary.value.has('cuerpo-completo'))
-        return 'secondary';
-    return 'neutral';
+    return (
+        roles.find(
+            (key) =>
+                grouped.value[key].has(slug) ||
+                grouped.value[key].has('cuerpo-completo'),
+        ) ?? 'neutral'
+    );
 }
 </script>
 <template>
-    <figure
-        v-if="primary.size || secondary.size"
-        class="muscle-map"
-        :aria-label="title"
-    >
+    <figure v-if="groups.length" class="muscle-map" :aria-label="title">
         <div class="figures" aria-hidden="true">
-            <div v-for="(view, i) in anatomy" :key="i">
-                <svg :viewBox="i === 0 ? '0 0 724 1448' : '724 0 724 1448'">
+            <div v-for="(view, i) in female ? femaleAnatomy : anatomy" :key="i">
+                <svg :viewBox="boxes[i]">
                     <g
                         v-for="(part, j) in view"
                         :key="j"
@@ -57,18 +65,34 @@ function role(slug: string) {
         </div>
         <figcaption>
             <strong>{{ title }}</strong>
-            <template v-if="primary.size"
+            <template v-if="grouped.primary.size"
                 ><b data-role="primary">{{
-                    primary.size === 1 ? 'Principal' : 'Principales'
+                    grouped.primary.size === 1 ? 'Principal' : 'Principales'
                 }}</b>
-                <p>{{ [...primary.values()].join(' · ') }}</p></template
+                <p>{{ [...grouped.primary.values()].join(' · ') }}</p></template
             >
-            <template v-if="secondary.size"
+            <template v-if="grouped.secondary.size"
                 ><b data-role="secondary">{{
-                    secondary.size === 1 ? 'Secundario' : 'Secundarios'
+                    grouped.secondary.size === 1 ? 'Secundario' : 'Secundarios'
                 }}</b>
-                <p>{{ [...secondary.values()].join(' · ') }}</p></template
+                <p>
+                    {{ [...grouped.secondary.values()].join(' · ') }}
+                </p></template
             >
+            <template v-if="grouped.stabilizer.size"
+                ><b data-role="stabilizer">{{
+                    grouped.stabilizer.size === 1
+                        ? 'Estabilizador'
+                        : 'Estabilizadores'
+                }}</b>
+                <p>
+                    {{ [...grouped.stabilizer.values()].join(' · ') }}
+                </p></template
+            >
+            <select v-model="model" aria-label="Modelo anatómico">
+                <option value="male">Masculino</option>
+                <option value="female">Femenino</option>
+            </select>
         </figcaption>
     </figure>
     <p v-else class="text-xs text-muted-foreground">
@@ -113,7 +137,22 @@ g {
     --shade: #ff625c;
 }
 [data-role='secondary'] {
-    --shade: #ffb8a4;
+    --shade: #ff9d51;
+}
+[data-role='stabilizer'] {
+    --shade: #ffe476;
+}
+.muscle-map select {
+    display: block;
+    max-width: 100%;
+    margin-top: 10px;
+    min-height: 36px;
+    padding: 4px;
+    border: 1px solid #515865;
+    border-radius: 8px;
+    background: #232832;
+    color: #fff;
+    font: inherit;
 }
 figcaption {
     font-size: 12px;

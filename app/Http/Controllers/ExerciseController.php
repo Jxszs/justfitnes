@@ -21,12 +21,14 @@ class ExerciseController extends Controller
         abort_unless($user !== null, 403);
         $items = DB::table('exercises')->where('user_id', $user->id)->whereNull('deleted_at')->orderBy('normalized_name')->get(['id', 'name', 'type', 'tracking_mode', 'default_weight_unit', 'is_bodyweight', 'is_unilateral', 'notes', 'is_archived']);
         $ids = $items->pluck('id');
-        $muscles = DB::table('exercise_muscle_group')->whereIn('exercise_id', $ids)->get()->groupBy('exercise_id');
+        $muscles = DB::table('exercise_muscle_group')->whereIn('exercise_id', $ids)->orderBy('muscle_group_id')->get()->groupBy('exercise_id');
         $gear = DB::table('exercise_equipment')->whereIn('exercise_id', $ids)->get()->groupBy('exercise_id');
         $variants = DB::table('exercise_variants')->where('user_id', $user->id)->whereNull('deleted_at')->orderBy('id')->get()->groupBy('exercise_id');
         foreach ($items as $item) {
             $groups = $muscles->get($item->id, collect());
             $item->primary = $groups->firstWhere('role', 'primary')?->muscle_group_id;
+            $item->additional_primary = $groups->where('role', 'primary')->pluck('muscle_group_id')->slice(1)->values();
+            $item->stabilizers = $groups->where('role', 'stabilizer')->pluck('muscle_group_id');
             $item->secondary = $groups->where('role', 'secondary')->pluck('muscle_group_id');
             $item->equipment = $gear->get($item->id, collect())->pluck('equipment_id');
             $item->variants = $variants->get($item->id, collect())->pluck('name');
@@ -65,7 +67,9 @@ class ExerciseController extends Controller
             'tracking_mode' => ['required', Rule::in(self::MODES)],
             'default_weight_unit' => [$weight ? 'required' : 'nullable', 'in:kg,lb'],
             'primary' => 'required|integer|exists:muscle_groups,id',
-            'secondary' => 'array|max:12', 'secondary.*' => 'integer|distinct|different:primary|exists:muscle_groups,id',
+            'additional_primary' => 'array', 'additional_primary.*' => 'integer|distinct|different:primary|exists:muscle_groups,id',
+            'stabilizers' => 'array', 'stabilizers.*' => 'integer|distinct|different:primary|exists:muscle_groups,id',
+            'secondary' => 'array', 'secondary.*' => 'integer|distinct|different:primary|exists:muscle_groups,id',
             'equipment' => 'required|array|max:12', 'equipment.*' => 'integer|distinct|exists:equipment,id',
             'is_unilateral' => 'boolean', 'is_bodyweight' => 'boolean', 'notes' => 'nullable|string|max:2000',
             'variants' => 'array|max:20', 'variants.*' => 'required|string|max:100',
@@ -74,6 +78,10 @@ class ExerciseController extends Controller
             'primary.required' => 'Selecciona el músculo principal.',
             'equipment.required' => 'Elige al menos un equipo o peso corporal.', 'variants.*.required' => 'Completa o elimina la variante.',
         ]);
+        $groups = array_merge([$data['primary']], $data['additional_primary'] ?? [], $data['secondary'] ?? [], $data['stabilizers'] ?? []);
+        if (count($groups) !== count(array_unique(array_map('intval', $groups)))) {
+            throw ValidationException::withMessages(['primary' => 'Asigna una sola función a cada músculo.']);
+        }
         $name = Str::squish($data['name']);
         $key = Str::lower(Str::ascii($name));
         if ($key === '' || strlen($key) > 255) {
@@ -116,6 +124,8 @@ class ExerciseController extends Controller
             }
             $base = ['exercise_id' => $exercise, 'created_at' => $now, 'updated_at' => $now];
             $roles = array_fill_keys($data['secondary'] ?? [], 'secondary');
+            $roles += array_fill_keys($data['stabilizers'] ?? [], 'stabilizer');
+            $roles += array_fill_keys($data['additional_primary'] ?? [], 'primary');
             $roles[$data['primary']] = 'primary';
             foreach ($roles as $id => $role) {
                 DB::table('exercise_muscle_group')->insert($base + ['muscle_group_id' => $id, 'role' => $role]);

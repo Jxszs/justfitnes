@@ -58,7 +58,28 @@ await test(
         assert.equal(await muscleMap.locator('svg').count(), 2);
         await button(page, 'Editar').click();
         await button(page, 'Opciones avanzadas').click();
-        await page.getByText('Secundarios (opcional)').waitFor();
+        const editor = page.locator('dialog[open]');
+        await editor.getByText(/Secundarios .opcional/).click();
+        await editor
+            .getByRole('button', { name: 'Tríceps', exact: true })
+            .click();
+        await editor.getByText(/^Estabilizadores ·/).click();
+        await editor
+            .locator('details')
+            .filter({ hasText: 'Estabilizadores' })
+            .getByRole('button', { name: 'Abdomen', exact: true })
+            .click();
+        const preview = editor.getByRole('figure', { name: 'Vista previa' });
+        await preview.getByLabel('Modelo anatómico').selectOption('female');
+        await preview
+            .locator('[data-role="secondary"][data-group="triceps"]')
+            .first()
+            .waitFor();
+        await preview
+            .locator('[data-role="stabilizer"][data-group="abdomen"]')
+            .first()
+            .waitFor();
+        await preview.getByLabel('Modelo anatómico').selectOption('male');
         await button(page, 'Cerrar').click();
         await page.goto('/settings/sports');
         await page

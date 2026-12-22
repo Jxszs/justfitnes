@@ -55,3 +55,23 @@ it('rejects inconsistent inputs without partial writes', function (array $change
 })->with([
     [['secondary' => [4]], 'secondary.0'], [['equipment' => [999]], 'equipment.0'], [['variants' => ['A', 'a']], 'variants'], [['default_weight_unit' => 'g'], 'default_weight_unit'], [['tracking_mode' => 'bad'], 'tracking_mode'],
 ]);
+
+it('stores multiple prime movers and stabilizers without overlapping roles', function () {
+    $this->actingAs(User::factory()->create());
+    $this->post('/exercises', ['additional_primary' => [5], 'stabilizers' => [11]] + catalogPayload())->assertSessionHasNoErrors();
+    $this->get('/exercises')->assertInertia(fn (Assert $p) => $p->where('items.0.additional_primary', [5])->where('items.0.stabilizers', [11])->where('items.0.secondary', [6]));
+    $this->post('/exercises', ['name' => 'Otro', 'stabilizers' => [6]] + catalogPayload())->assertSessionHasErrors('primary');
+    $this->assertDatabaseCount('exercises', 1);
+});
+
+it('keeps a personal copy attached to its exact global revision without publishing it to others', function () {
+    $owner = User::factory()->create();
+    $this->actingAs($owner)->post('/exercises', catalogPayload())->assertSessionHasNoErrors();
+    $entry = ['slug' => 'demo', 'name' => 'Demo', 'type' => 'strength', 'tracking_mode' => 'weight_reps', 'sources' => '[]'];
+    $id = DB::table('library_exercises')->insertGetId(['revision' => 1] + $entry);
+    DB::table('exercise_library_links')->insert(['exercise_id' => DB::table('exercises')->value('id'), 'library_exercise_id' => $id]);
+    DB::table('library_exercises')->insert(['revision' => 2] + $entry);
+    $this->assertDatabaseHas('exercise_library_links', ['library_exercise_id' => $id]);
+    $this->actingAs(User::factory()->create())->get('/exercises')->assertInertia(fn (Assert $p) => $p->has('items', 0));
+    $this->actingAs($owner)->get('/exercises')->assertInertia(fn (Assert $p) => $p->where('items.0.name', 'Curl de bíceps'));
+});

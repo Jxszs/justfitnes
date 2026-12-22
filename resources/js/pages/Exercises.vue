@@ -30,6 +30,8 @@ type Fields = {
     default_weight_unit: string | null;
     primary: number | null;
     secondary: number[];
+    additional_primary: number[];
+    stabilizers: number[];
     equipment: number[];
     is_bodyweight: boolean;
     is_unilateral: boolean;
@@ -60,6 +62,8 @@ const empty = (): Fields => ({
     default_weight_unit: props.unit,
     primary: null,
     secondary: [],
+    additional_primary: [],
+    stabilizers: [],
     equipment: [],
     is_bodyweight: false,
     is_unilateral: false,
@@ -104,6 +108,8 @@ function openEditor(item?: Exercise) {
         Object.assign(values, fields, {
             variants: [...item.variants],
             secondary: [...item.secondary],
+            additional_primary: [...item.additional_primary],
+            stabilizers: [...item.stabilizers],
             equipment: [...item.equipment],
             default_weight_unit: item.default_weight_unit ?? props.unit,
         });
@@ -161,6 +167,8 @@ const filtered = computed(() =>
             x.is_archived === archived.value &&
             (!muscle.value ||
                 x.primary === muscle.value ||
+                x.additional_primary.includes(muscle.value) ||
+                x.stabilizers.includes(muscle.value) ||
                 x.secondary.includes(muscle.value)) &&
             (!gear.value || x.equipment.includes(gear.value)) &&
             normalize([x.name, ...x.variants].join(' ')).includes(
@@ -168,13 +176,39 @@ const filtered = computed(() =>
             ),
     ),
 );
-function groupsFor(item: Exercise): Muscle[] {
+const roleOptions = {
+    additional_primary: 'Otros principales',
+    secondary: 'Secundarios (opcional)',
+    stabilizers: 'Estabilizadores',
+} as const;
+type RoleKey = keyof typeof roleOptions;
+function clearRole(id: number | null) {
+    for (const key of Object.keys(roleOptions) as RoleKey[])
+        form[key] = form[key].filter((value) => value !== id);
+}
+function assign(key: RoleKey, id: number) {
+    const add = !form[key].includes(id);
+    clearRole(id);
+    if (add) form[key].push(id);
+}
+function groupsFor(item: Fields): Muscle[] {
     return props.muscles
-        .filter((m) => m.id === item.primary || item.secondary.includes(m.id))
+        .filter(
+            (m) =>
+                m.id === item.primary ||
+                item.additional_primary.includes(m.id) ||
+                item.stabilizers.includes(m.id) ||
+                item.secondary.includes(m.id),
+        )
         .map((m) => ({
             slug: m.slug,
             name: m.name,
-            role: m.id === item.primary ? 'primary' : 'secondary',
+            role:
+                m.id === item.primary || item.additional_primary.includes(m.id)
+                    ? 'primary'
+                    : item.stabilizers.includes(m.id)
+                      ? 'stabilizer'
+                      : 'secondary',
         }));
 }
 function labels(options: Option[], ids: (number | null)[]) {
@@ -285,7 +319,10 @@ function labels(options: Option[], ids: (number | null)[]) {
                             }}</strong
                             ><span class="text-xs text-muted-foreground">{{
                                 [
-                                    labels(muscles, [item.primary]),
+                                    labels(muscles, [
+                                        item.primary,
+                                        ...item.additional_primary,
+                                    ]),
                                     labels(equipment, item.equipment),
                                 ]
                                     .filter(Boolean)
@@ -440,8 +477,11 @@ function labels(options: Option[], ids: (number | null)[]) {
                             v-model="form.primary"
                             required
                             @change="
-                                form.secondary = form.secondary.filter(
-                                    (id) => id !== form.primary,
+                                clearRole(
+                                    Number(
+                                        ($event.target as HTMLSelectElement)
+                                            .value,
+                                    ),
                                 )
                             "
                         >
@@ -492,8 +532,19 @@ function labels(options: Option[], ids: (number | null)[]) {
                     class="space-y-4"
                     @invalid.capture="advanced = true"
                 >
-                    <fieldset>
-                        <legend>Secundarios (opcional)</legend>
+                    <MuscleMap
+                        v-if="form.primary"
+                        title="Vista previa"
+                        :groups="groupsFor(form)"
+                    />
+                    <details
+                        name="muscle-role"
+                        v-for="(label, key) in roleOptions"
+                        :key="key"
+                    >
+                        <summary class="cursor-pointer py-2 font-semibold">
+                            {{ label }} · {{ form[key].length }}
+                        </summary>
                         <div class="flex flex-wrap gap-2">
                             <button
                                 v-for="m in muscles.filter(
@@ -502,21 +553,13 @@ function labels(options: Option[], ids: (number | null)[]) {
                                 :key="m.id"
                                 type="button"
                                 class="pill"
-                                :aria-pressed="form.secondary.includes(m.id)"
-                                @click="
-                                    form.secondary = form.secondary.includes(
-                                        m.id,
-                                    )
-                                        ? form.secondary.filter(
-                                              (id) => id !== m.id,
-                                          )
-                                        : [...form.secondary, m.id]
-                                "
+                                :aria-pressed="form[key].includes(m.id)"
+                                @click="assign(key, m.id)"
                             >
                                 {{ m.name }}
                             </button>
                         </div>
-                    </fieldset>
+                    </details>
                     <div class="flex gap-4">
                         <label
                             ><input
