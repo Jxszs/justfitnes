@@ -34,6 +34,23 @@ class ExercisePerformance
             ])->all());
     }
 
+    /** @return array{id: string, name: string}|null */
+    public function ownedChoice(int $owner, string $selection): ?array
+    {
+        [$exerciseId, $variantId] = array_map('intval', explode(':', $selection));
+        $exercise = DB::table('exercises')->where('user_id', $owner)->where('id', $exerciseId)->whereNull('deleted_at')->value('name');
+        if ($exercise === null) {
+            return null;
+        }
+        $variant = $variantId ? DB::table('exercise_variants')->where('user_id', $owner)
+            ->where('exercise_id', $exerciseId)->where('id', $variantId)->whereNull('deleted_at')->value('name') : null;
+        if ($variantId && $variant === null) {
+            return null;
+        }
+
+        return ['id' => $selection, 'name' => $exercise.($variant === null ? '' : ' · '.$variant)];
+    }
+
     /** @return list<array<string, mixed>> */
     public function groups(int $owner, string $selection, CarbonImmutable $today): array
     {

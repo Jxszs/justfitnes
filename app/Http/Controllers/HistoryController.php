@@ -82,7 +82,11 @@ class HistoryController extends Controller
         $input = $request->validate(['series' => ['sometimes', 'required', 'string', 'regex:/^[1-9]\d{0,18}:(0|[1-9]\d{0,18})$/']]);
         $choices = $performance->choices($owner);
         $selection = $input['series'] ?? $choices[0]['id'] ?? null;
-        abort_if($selection !== null && ! in_array($selection, array_column($choices, 'id'), true), 404);
+        if ($selection !== null && ! in_array($selection, array_column($choices, 'id'), true)) {
+            $choice = $performance->ownedChoice($owner, $selection);
+            abort_if($choice === null, 404);
+            array_unshift($choices, $choice);
+        }
 
         $today = CarbonImmutable::today($request->user()->preferences->timezone ?? 'UTC');
 

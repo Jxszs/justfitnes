@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { Head, router, useForm } from '@inertiajs/vue3';
-import { Plus, X, Dumbbell } from '@lucide/vue';
+import { Head, Link, router, useForm } from '@inertiajs/vue3';
+import { Plus, X, Dumbbell, ChartNoAxesCombined } from '@lucide/vue';
 import { computed, ref } from 'vue';
+import { exercisePerformance } from '@/routes';
 import { store, update, archive } from '@/routes/catalog';
 
 type Option = { id: number; name: string; slug: string };
@@ -231,7 +232,22 @@ function labels(options: Option[], ids: (number | null)[]) {
                 <p v-if="item.notes" class="whitespace-pre-line">
                     {{ item.notes }}
                 </p>
-                <div class="mt-auto flex gap-4 border-t pt-3 font-semibold">
+                <div
+                    class="mt-auto flex flex-wrap items-center gap-4 border-t pt-3 font-semibold"
+                >
+                    <Link
+                        :href="
+                            exercisePerformance({
+                                query: { series: item.id + ':0' },
+                            })
+                        "
+                        class="jf-link"
+                        ><ChartNoAxesCombined
+                            aria-hidden="true"
+                            class="size-4"
+                        />
+                        Ver progreso</Link
+                    >
                     <button v-if="!archived" @click="openEditor(item)">
                         Editar</button
                     ><button @click="toggle(item)">

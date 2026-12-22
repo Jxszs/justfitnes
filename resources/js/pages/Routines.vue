@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
-import { Layers3 } from '@lucide/vue';
+import { ChartNoAxesCombined, Layers3 } from '@lucide/vue';
 import { ref, computed, nextTick } from 'vue';
 import { importStarter, store, update, transition } from '@/routes/plans';
-import { exercises } from '@/routes';
+import { exercisePerformance, exercises } from '@/routes';
 
 type Item = {
     id: number;
@@ -113,6 +113,17 @@ const visible = computed(() =>
 );
 const version = (p: Plan) =>
     p.versions[selected.value[p.id] ?? 0] ?? p.versions[0];
+const sessionsByPlan = ref<Record<number, number>>({});
+const sessionIndex = (plan: Plan) => {
+    const sessions = version(plan).snapshot.sessions;
+    const selectedIndex = sessionsByPlan.value[plan.id];
+    if (selectedIndex !== undefined && sessions[selectedIndex])
+        return selectedIndex;
+    const firstActive = sessions.findIndex((session) => !session.archived);
+    return Math.max(0, firstActive);
+};
+const pickedSession = (plan: Plan) =>
+    version(plan).snapshot.sessions[sessionIndex(plan)];
 const item = (row: Row) => props.catalog.find((x) => x.id === row.exercise);
 const library = computed(() =>
     props.plans
@@ -519,7 +530,8 @@ function summary(r: Row) {
                             @change="
                                 selected[p.id] = Number(
                                     ($event.target as HTMLSelectElement).value,
-                                )
+                                );
+                                delete sessionsByPlan[p.id];
                             "
                         >
                             <option
@@ -583,27 +595,148 @@ function summary(r: Row) {
                     {{ version(p).snapshot.starts_on || 'Inicio libre' }} ·
                     {{ version(p).snapshot.ends_on || 'Sin fecha final' }}
                 </p>
-                <details
-                    v-for="(s, i) in version(p).snapshot.sessions"
-                    :key="i"
-                    class="border-t pt-3"
-                >
-                    <summary class="cursor-pointer font-semibold">
-                        {{ i + 1 }}. {{ s.name }} ·
-                        {{ s.archived ? 'Archivada · ' : ''
-                        }}{{ s.rows.length }}
-                        {{ s.rows.length === 1 ? 'ejercicio' : 'ejercicios' }}
-                        {{ s.minutes ? ' · ' + s.minutes + ' min' : '' }}
-                    </summary>
-                    <p class="mt-1 text-sm">{{ s.notes }}</p>
-                    <p
-                        v-for="(r, j) in s.rows"
-                        :key="j"
-                        class="mt-2 text-sm text-muted-foreground"
+                <div class="space-y-4">
+                    <div
+                        class="flex flex-wrap items-baseline justify-between gap-2"
                     >
-                        {{ j + 1 }}. {{ summary(r) }}
-                    </p>
-                </details>
+                        <h3 class="font-semibold">Sesiones de la rutina</h3>
+                        <span class="text-sm text-muted-foreground"
+                            >{{
+                                version(p).snapshot.sessions.length
+                            }}
+                            sesiones</span
+                        >
+                    </div>
+                    <div
+                        class="grid grid-cols-2 gap-2 sm:grid-cols-3"
+                        role="group"
+                        :aria-label="'Sesiones de ' + p.name"
+                    >
+                        <button
+                            v-for="(s, i) in version(p).snapshot.sessions"
+                            :key="i"
+                            type="button"
+                            class="flex min-w-0 items-center gap-2 rounded-xl border px-3 py-2.5 text-left text-sm transition-colors hover:border-[var(--signal)] aria-pressed:border-[var(--signal)] aria-pressed:bg-muted"
+                            :aria-pressed="sessionIndex(p) === i"
+                            @click="sessionsByPlan[p.id] = i"
+                        >
+                            <span
+                                class="grid size-7 shrink-0 place-items-center rounded-lg bg-muted text-xs font-bold text-[var(--signal)]"
+                                >{{ i + 1 }}</span
+                            >
+                            <span class="min-w-0 font-semibold wrap-anywhere">{{
+                                s.name
+                            }}</span>
+                        </button>
+                    </div>
+                    <section
+                        v-if="pickedSession(p)"
+                        class="space-y-3 rounded-2xl border bg-muted/25 p-3 sm:p-4"
+                        :aria-label="pickedSession(p)?.name"
+                    >
+                        <div
+                            class="flex flex-wrap items-baseline justify-between gap-2"
+                        >
+                            <h4 class="text-lg font-bold">
+                                {{ pickedSession(p)?.name }}
+                            </h4>
+                            <span class="text-xs text-muted-foreground">
+                                {{
+                                    pickedSession(p)?.archived
+                                        ? 'Archivada · '
+                                        : ''
+                                }}{{
+                                    pickedSession(p)?.rows.length
+                                }}
+                                ejercicios{{
+                                    pickedSession(p)?.minutes
+                                        ? ' · ' +
+                                          pickedSession(p)?.minutes +
+                                          ' min'
+                                        : ''
+                                }}
+                            </span>
+                        </div>
+                        <p
+                            v-if="pickedSession(p)?.notes"
+                            class="text-sm text-muted-foreground"
+                        >
+                            {{ pickedSession(p)?.notes }}
+                        </p>
+                        <p
+                            v-if="!pickedSession(p)?.rows.length"
+                            class="text-sm text-muted-foreground"
+                        >
+                            Esta sesión todavía no tiene ejercicios.
+                        </p>
+                        <ol v-else class="divide-y">
+                            <li
+                                v-for="(r, j) in pickedSession(p)?.rows"
+                                :key="j"
+                                class="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 py-3"
+                            >
+                                <div class="flex min-w-0 flex-1 gap-3">
+                                    <span
+                                        class="grid size-7 shrink-0 place-items-center rounded-lg border text-xs font-semibold"
+                                        >{{ j + 1 }}</span
+                                    >
+                                    <div class="min-w-0">
+                                        <p class="font-semibold wrap-anywhere">
+                                            {{
+                                                r.label ||
+                                                item(r)?.name ||
+                                                'Ejercicio'
+                                            }}<span
+                                                v-if="r.variant_name"
+                                                class="text-muted-foreground"
+                                            >
+                                                · {{ r.variant_name }}</span
+                                            >
+                                        </p>
+                                        <p
+                                            class="text-sm text-muted-foreground"
+                                        >
+                                            {{
+                                                summary({
+                                                    ...r,
+                                                    label: undefined,
+                                                    variant_name: undefined,
+                                                    notes: null,
+                                                })
+                                            }}
+                                        </p>
+                                        <p
+                                            v-if="r.notes"
+                                            class="mt-1 text-xs text-muted-foreground"
+                                        >
+                                            {{ r.notes }}
+                                        </p>
+                                    </div>
+                                </div>
+                                <Link
+                                    v-if="r.exercise"
+                                    :href="
+                                        exercisePerformance({
+                                            query: {
+                                                series:
+                                                    r.exercise +
+                                                    ':' +
+                                                    (r.variant ?? 0),
+                                            },
+                                        })
+                                    "
+                                    class="jf-link shrink-0 text-sm"
+                                >
+                                    <ChartNoAxesCombined
+                                        aria-hidden="true"
+                                        class="size-4"
+                                    />
+                                    Ver progreso
+                                </Link>
+                            </li>
+                        </ol>
+                    </section>
+                </div>
                 <div class="flex flex-wrap gap-3 border-t pt-4">
                     <button
                         v-if="p.status === 'draft' && !selected[p.id]"

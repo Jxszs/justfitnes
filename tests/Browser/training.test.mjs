@@ -293,6 +293,29 @@ await test(
         await restored
             .getByRole('heading', { name: 'Arnold de prueba' })
             .waitFor();
+        await restored.setViewportSize({ width: 390, height: 844 });
+        await restored
+            .getByRole('button', { name: /Hombros y brazos/ })
+            .click();
+        const session = restored.getByRole('region', {
+            name: 'Hombros y brazos',
+        });
+        await session
+            .getByText('Elevaciones laterales', { exact: true })
+            .waitFor();
+        await session
+            .getByRole('link', { name: 'Ver progreso', exact: true })
+            .first()
+            .click();
+        await restored.waitForURL(
+            (url) =>
+                url.pathname === '/progress/exercises' &&
+                url.searchParams.has('series'),
+        );
+        await restored
+            .getByText(/Aún no hay series de trabajo confirmadas/)
+            .waitFor();
+        await restored.goto('/routines');
         await restored
             .getByText('Continuidad de la rutina', { exact: true })
             .click();

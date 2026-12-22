@@ -183,3 +183,13 @@ it('extends a finished routine without rewriting the planned snapshots or replac
     expect(DB::table('routine_versions')->where('routine_id', $id)->count())->toBe(2);
     $this->assertDatabaseHas('scheduled_sessions', ['id' => $stored->id, 'snapshot' => $stored->snapshot, 'routine_version_id' => $stored->routine_version_id]);
 });
+
+it('opens performance for an owned exercise with no completed series', function () {
+    $exercise = DB::table('exercises')->sole();
+    $variant = DB::table('exercise_variants')->sole();
+    $selection = $exercise->id.':'.$variant->id;
+    $this->get('/progress/exercises?series='.$selection)->assertInertia(fn (Assert $page) => $page
+        ->component('ExercisePerformance')->where('selection', $selection)
+        ->where('choices.0.name', 'Press banca · Inclinado')->has('groups', 0));
+    $this->actingAs(User::factory()->create())->get('/progress/exercises?series='.$selection)->assertNotFound();
+});
