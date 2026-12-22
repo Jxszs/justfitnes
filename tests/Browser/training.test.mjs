@@ -44,6 +44,14 @@ await test(
             .click();
         await button(page, 'Guardar ejercicio').click();
         await page.locator('dialog[open]').waitFor({ state: 'hidden' });
+        const press = page
+            .locator('article')
+            .getByRole('button', { name: /Press de banca/ });
+        await press.click();
+        await button(page, 'Editar').click();
+        await button(page, 'Opciones avanzadas').click();
+        await page.getByText('Secundarios (opcional)').waitFor();
+        await button(page, 'Cerrar').click();
         await page.goto('/settings/sports');
         await page
             .getByRole('checkbox', { name: /Mostrar segundos/ })
@@ -229,12 +237,11 @@ await test(
         await restored
             .getByRole('link', { name: 'Rendimiento por ejercicio' })
             .click();
+        await restored.getByRole('heading', { name: 'Evolución' }).waitFor();
+        await restored.getByText('Récords personales', { exact: true }).click();
         await restored
-            .getByRole('heading', { name: 'Récords personales' })
-            .waitFor();
-        await restored
-            .getByRole('heading', { name: 'Detección de estancamiento' })
-            .waitFor();
+            .getByText('Detección de estancamiento', { exact: true })
+            .click();
         await restored
             .getByText('Datos insuficientes', { exact: true })
             .waitFor();

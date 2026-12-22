@@ -1,6 +1,13 @@
 <script setup lang="ts">
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
-import { Plus, X, Dumbbell, ChartNoAxesCombined } from '@lucide/vue';
+import {
+    Plus,
+    X,
+    ChevronDown,
+    SlidersHorizontal,
+    Dumbbell,
+    ChartNoAxesCombined,
+} from '@lucide/vue';
 import { computed, ref } from 'vue';
 import { exercisePerformance } from '@/routes';
 import { store, update, archive } from '@/routes/catalog';
@@ -34,6 +41,9 @@ const props = defineProps<{
     equipment: Option[];
     unit: string;
 }>();
+const selected = ref<number | null>(null);
+const filters = ref(false);
+const advanced = ref(false);
 const query = ref(''),
     muscle = ref(0),
     gear = ref(0),
@@ -82,6 +92,7 @@ function example([name, group, ...tools]: string[]) {
 }
 function openEditor(item?: Exercise) {
     editing.value = item?.id ?? null;
+    advanced.value = false;
     form.clearErrors();
     const values = empty();
     if (item) {
@@ -106,6 +117,9 @@ function reset() {
 function save() {
     const options = {
         preserveScroll: true,
+        onError: () => {
+            advanced.value = true;
+        },
         onSuccess: () => {
             dialog.value?.close();
             reset();
@@ -175,6 +189,7 @@ function labels(options: Option[], ids: (number | null)[]) {
                 :aria-pressed="state === archived"
                 class="pill"
                 @click="
+                    selected = null;
                     archived = state;
                     notice = '';
                     reset();
@@ -185,74 +200,146 @@ function labels(options: Option[], ids: (number | null)[]) {
             </button>
             <span role="status" class="text-sm">{{ notice }}</span>
         </div>
-        <div v-if="items.length" class="grid gap-2 md:grid-cols-3">
+        <div
+            v-if="items.length"
+            class="grid grid-cols-[1fr_auto] items-end gap-2"
+        >
             <input
                 v-model="query"
                 type="search"
                 aria-label="Buscar"
                 placeholder="Buscar ejercicio o variante"
             />
-            <select v-model="muscle" aria-label="Músculo">
-                <option :value="0">Todos los músculos</option>
-                <option v-for="m in muscles" :key="m.id" :value="m.id">
-                    {{ m.name }}
-                </option>
-            </select>
-            <select v-model="gear" aria-label="Equipo">
-                <option :value="0">Todos los equipos</option>
-                <option v-for="e in equipment" :key="e.id" :value="e.id">
-                    {{ e.name }}
-                </option>
-            </select>
+            <button
+                class="pill flex min-h-11 items-center gap-2"
+                :aria-expanded="filters"
+                @click="filters = !filters"
+            >
+                <SlidersHorizontal class="size-4" />Filtros{{
+                    muscle || gear
+                        ? ' · ' + (Number(!!muscle) + Number(!!gear))
+                        : ''
+                }}
+            </button>
+            <div v-if="filters" class="col-span-2 grid gap-2 sm:grid-cols-2">
+                <select v-model="muscle" aria-label="Músculo">
+                    <option :value="0">Todos los músculos</option>
+                    <option v-for="m in muscles" :key="m.id" :value="m.id">
+                        {{ m.name }}
+                    </option>
+                </select>
+                <select v-model="gear" aria-label="Equipo">
+                    <option :value="0">Todos los equipos</option>
+                    <option v-for="e in equipment" :key="e.id" :value="e.id">
+                        {{ e.name }}
+                    </option>
+                </select>
+            </div>
+            <button
+                v-if="muscle || gear"
+                class="jf-link"
+                @click="
+                    gear = 0;
+                    muscle = 0;
+                "
+            >
+                Quitar filtros
+            </button>
         </div>
-        <div v-if="filtered.length" class="grid gap-4 lg:grid-cols-2">
+        <div
+            v-if="filtered.length"
+            class="divide-y overflow-hidden rounded-2xl border bg-card"
+        >
             <article
                 v-for="item in filtered"
                 :key="item.id"
-                class="jf-card flex min-w-0 flex-col gap-2 text-sm wrap-anywhere"
+                class="min-w-0 text-sm wrap-anywhere"
+                :class="{ 'bg-muted/50': selected === item.id }"
             >
-                <p class="font-semibold text-[var(--signal)]">
-                    {{ labels(muscles, [item.primary]) }} ·
-                    {{ types[item.type] }}
-                </p>
-                <h2 class="text-2xl font-bold">{{ item.name }}</h2>
-                <p>{{ labels(equipment, item.equipment) }}</p>
-                <p class="text-muted-foreground">
-                    {{ modes[item.tracking_mode] }}
-                    {{ item.default_weight_unit }}
-                    {{ item.is_unilateral ? ' · Unilateral' : '' }}
-                    {{ item.is_bodyweight ? ' · Corporal' : '' }}
-                </p>
-                <p v-if="item.secondary.length">
-                    Secundarios · {{ labels(muscles, item.secondary) }}
-                </p>
-                <p v-if="item.variants.length">
-                    Variantes · {{ item.variants.join(' · ') }}
-                </p>
-                <p v-if="item.notes" class="whitespace-pre-line">
-                    {{ item.notes }}
-                </p>
-                <div
-                    class="mt-auto flex flex-wrap items-center gap-4 border-t pt-3 font-semibold"
-                >
-                    <Link
-                        :href="
-                            exercisePerformance({
-                                query: { series: item.id + ':0' },
-                            })
+                <h2>
+                    <button
+                        class="flex w-full items-center gap-3 px-4 py-3 text-left"
+                        :aria-expanded="selected === item.id"
+                        @click="
+                            selected = selected === item.id ? null : item.id
                         "
-                        class="jf-link"
-                        ><ChartNoAxesCombined
-                            aria-hidden="true"
-                            class="size-4"
-                        />
-                        Ver progreso</Link
                     >
-                    <button v-if="!archived" @click="openEditor(item)">
-                        Editar</button
-                    ><button @click="toggle(item)">
-                        {{ archived ? 'Recuperar' : 'Archivar' }}
+                        <Dumbbell
+                            aria-hidden="true"
+                            class="size-5 shrink-0 text-[var(--signal)]"
+                        />
+                        <span class="flex-1"
+                            ><strong class="block text-base">{{
+                                item.name
+                            }}</strong
+                            ><span class="text-xs text-muted-foreground">{{
+                                [
+                                    labels(muscles, [item.primary]),
+                                    labels(equipment, item.equipment),
+                                ]
+                                    .filter(Boolean)
+                                    .join(' · ')
+                            }}</span></span
+                        >
+                        <ChevronDown
+                            class="size-4 shrink-0"
+                            :class="{ 'rotate-180': selected === item.id }"
+                        />
                     </button>
+                </h2>
+                <div
+                    v-if="selected === item.id"
+                    class="space-y-2 px-4 pb-3 sm:pl-12"
+                >
+                    <p class="text-muted-foreground">
+                        {{ types[item.type] }} · {{ modes[item.tracking_mode] }}
+                        {{ item.default_weight_unit }}
+                        {{ item.is_unilateral ? ' · Unilateral' : '' }}
+                        {{ item.is_bodyweight ? ' · Corporal' : '' }}
+                    </p>
+                    <details
+                        v-if="
+                            item.secondary.length ||
+                            item.variants.length ||
+                            item.notes
+                        "
+                        class="space-y-2"
+                    >
+                        <summary class="cursor-pointer py-2 font-semibold">
+                            Variantes, músculos y notas
+                        </summary>
+                        <p v-if="item.secondary.length">
+                            Secundarios · {{ labels(muscles, item.secondary) }}
+                        </p>
+                        <p v-if="item.variants.length">
+                            Variantes · {{ item.variants.join(' · ') }}
+                        </p>
+                        <p v-if="item.notes" class="whitespace-pre-line">
+                            {{ item.notes }}
+                        </p>
+                    </details>
+                    <div
+                        class="mt-auto flex flex-wrap items-center gap-4 border-t pt-3 font-semibold"
+                    >
+                        <Link
+                            :href="
+                                exercisePerformance({
+                                    query: { series: item.id + ':0' },
+                                })
+                            "
+                            class="jf-link"
+                            ><ChartNoAxesCombined
+                                aria-hidden="true"
+                                class="size-4"
+                            />
+                            Ver progreso</Link
+                        >
+                        <button v-if="!archived" @click="openEditor(item)">
+                            Editar</button
+                        ><button @click="toggle(item)">
+                            {{ archived ? 'Recuperar' : 'Archivar' }}
+                        </button>
+                    </div>
                 </div>
             </article>
         </div>
@@ -361,27 +448,6 @@ function labels(options: Option[], ids: (number | null)[]) {
                     >
                 </div>
                 <fieldset>
-                    <legend>Secundarios (opcional)</legend>
-                    <div class="flex flex-wrap gap-2">
-                        <button
-                            v-for="m in muscles.filter(
-                                (x) => x.id !== form.primary,
-                            )"
-                            :key="m.id"
-                            type="button"
-                            class="pill"
-                            :aria-pressed="form.secondary.includes(m.id)"
-                            @click="
-                                form.secondary = form.secondary.includes(m.id)
-                                    ? form.secondary.filter((id) => id !== m.id)
-                                    : [...form.secondary, m.id]
-                            "
-                        >
-                            {{ m.name }}
-                        </button>
-                    </div>
-                </fieldset>
-                <fieldset>
                     <legend>Equipamiento</legend>
                     <div class="flex flex-wrap gap-2">
                         <button
@@ -400,45 +466,95 @@ function labels(options: Option[], ids: (number | null)[]) {
                         </button>
                     </div>
                 </fieldset>
-                <div class="flex gap-4">
-                    <label
-                        ><input v-model="form.is_unilateral" type="checkbox" />
-                        Unilateral</label
-                    ><label
-                        ><input v-model="form.is_bodyweight" type="checkbox" />
-                        Peso corporal</label
-                    >
-                </div>
-                <div
-                    v-for="(_, i) in form.variants"
-                    :key="i"
-                    class="flex gap-2"
-                >
-                    <input
-                        v-model="form.variants[i]"
-                        :aria-label="'Variante ' + (i + 1)"
-                        required
-                        maxlength="100"
-                        placeholder="Ej. Agarre cerrado"
-                    /><button
-                        type="button"
-                        aria-label="Quitar variante"
-                        @click="form.variants.splice(i, 1)"
-                    >
-                        <X />
-                    </button>
-                </div>
                 <button
-                    v-if="form.variants.length < 20"
                     type="button"
-                    class="font-semibold"
-                    @click="form.variants.push('')"
+                    class="flex min-h-11 w-full items-center justify-between border-t font-semibold"
+                    :aria-expanded="advanced"
+                    @click="advanced = !advanced"
                 >
-                    + Añadir variante
+                    Opciones avanzadas
+                    <ChevronDown
+                        class="size-4"
+                        :class="{ 'rotate-180': advanced }"
+                    />
                 </button>
-                <label
-                    >Notas<textarea v-model="form.notes" maxlength="2000" />
-                </label>
+                <div
+                    v-show="advanced"
+                    class="space-y-4"
+                    @invalid.capture="advanced = true"
+                >
+                    <fieldset>
+                        <legend>Secundarios (opcional)</legend>
+                        <div class="flex flex-wrap gap-2">
+                            <button
+                                v-for="m in muscles.filter(
+                                    (x) => x.id !== form.primary,
+                                )"
+                                :key="m.id"
+                                type="button"
+                                class="pill"
+                                :aria-pressed="form.secondary.includes(m.id)"
+                                @click="
+                                    form.secondary = form.secondary.includes(
+                                        m.id,
+                                    )
+                                        ? form.secondary.filter(
+                                              (id) => id !== m.id,
+                                          )
+                                        : [...form.secondary, m.id]
+                                "
+                            >
+                                {{ m.name }}
+                            </button>
+                        </div>
+                    </fieldset>
+                    <div class="flex gap-4">
+                        <label
+                            ><input
+                                v-model="form.is_unilateral"
+                                type="checkbox"
+                            />
+                            Unilateral</label
+                        ><label
+                            ><input
+                                v-model="form.is_bodyweight"
+                                type="checkbox"
+                            />
+                            Peso corporal</label
+                        >
+                    </div>
+                    <div
+                        v-for="(_, i) in form.variants"
+                        :key="i"
+                        class="flex gap-2"
+                    >
+                        <input
+                            v-model="form.variants[i]"
+                            @invalid="advanced = true"
+                            :aria-label="'Variante ' + (i + 1)"
+                            required
+                            maxlength="100"
+                            placeholder="Ej. Agarre cerrado"
+                        /><button
+                            type="button"
+                            aria-label="Quitar variante"
+                            @click="form.variants.splice(i, 1)"
+                        >
+                            <X />
+                        </button>
+                    </div>
+                    <button
+                        v-if="form.variants.length < 20"
+                        type="button"
+                        class="font-semibold"
+                        @click="form.variants.push('')"
+                    >
+                        + Añadir variante
+                    </button>
+                    <label
+                        >Notas<textarea v-model="form.notes" maxlength="2000" />
+                    </label>
+                </div>
                 <p
                     v-for="error in form.errors"
                     :key="error"

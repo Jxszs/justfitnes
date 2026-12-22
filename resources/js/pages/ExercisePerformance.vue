@@ -214,97 +214,6 @@ function label(item: Group) {
                 finalizar un entrenamiento.
             </p>
             <template v-else>
-                <section
-                    class="jf-card space-y-3"
-                    aria-labelledby="stagnation-title"
-                >
-                    <h2 id="stagnation-title" class="text-xl font-bold">
-                        Detección de estancamiento
-                    </h2>
-                    <div aria-live="polite">
-                        <p class="font-semibold">
-                            {{
-                                stagnationLabels[group.stagnation.status].title
-                            }}
-                        </p>
-                        <p class="text-sm text-muted-foreground">
-                            {{
-                                stagnationLabels[group.stagnation.status].detail
-                            }}
-                        </p>
-                    </div>
-                    <details
-                        v-if="group.stagnation.efforts.length"
-                        class="space-y-2"
-                    >
-                        <summary class="cursor-pointer font-semibold">
-                            Series evaluadas ·
-                            {{ group.stagnation.efforts.length }}
-                            {{
-                                group.stagnation.efforts.length === 1
-                                    ? 'día'
-                                    : 'días'
-                            }}
-                        </summary>
-                        <ul class="space-y-2 text-sm">
-                            <li
-                                v-for="effort in group.stagnation.efforts"
-                                :key="effort.date"
-                                class="flex flex-wrap items-baseline justify-between gap-2 border-t pt-2"
-                            >
-                                <Link
-                                    :href="historyLink(effort.workout)"
-                                    class="jf-link"
-                                    >{{ formattedDate(effort.date) }}</Link
-                                >
-                                <span
-                                    >{{
-                                        effort.kg === null
-                                            ? ''
-                                            : format(effort.kg) + ' kg × '
-                                    }}{{ effort.reps }} reps</span
-                                >
-                            </li>
-                        </ul>
-                    </details>
-                </section>
-                <section class="jf-card space-y-3">
-                    <h2 class="text-xl font-bold">Récords personales</h2>
-                    <p
-                        v-if="!Object.keys(group.records).length"
-                        class="text-sm text-muted-foreground"
-                    >
-                        Todavía no hay marcas de carga o repeticiones para esta
-                        selección.
-                    </p>
-                    <div
-                        v-for="(record, key) in group.records"
-                        :key="key"
-                        class="flex flex-wrap items-center justify-between gap-2 border-t py-2"
-                    >
-                        <template v-if="record">
-                            <div>
-                                <p>
-                                    {{
-                                        key === 'load'
-                                            ? 'Mayor carga'
-                                            : 'Más repeticiones en una serie'
-                                    }}
-                                </p>
-                                <strong
-                                    >{{ format(record.value) }}
-                                    {{ record.unit ?? 'reps' }}</strong
-                                >
-                            </div>
-                            <Link
-                                :href="historyLink(record.workout)"
-                                class="jf-link"
-                                >Ver sesión del
-                                {{ formattedDate(record.date) }}</Link
-                            >
-                        </template>
-                    </div>
-                </section>
                 <section class="jf-card space-y-4">
                     <h2 class="text-xl font-bold">Evolución</h2>
                     <p class="text-sm text-muted-foreground">
@@ -386,6 +295,99 @@ function label(item: Group) {
                         </p>
                     </template>
                 </section>
+                <details :key="group.id + '-records'" class="jf-card space-y-3">
+                    <summary class="cursor-pointer text-base font-bold">
+                        Récords personales
+                    </summary>
+                    <p
+                        v-if="!Object.keys(group.records).length"
+                        class="text-sm text-muted-foreground"
+                    >
+                        Todavía no hay marcas de carga o repeticiones para esta
+                        selección.
+                    </p>
+                    <div
+                        v-for="(record, key) in group.records"
+                        :key="key"
+                        class="flex flex-wrap items-center justify-between gap-2 border-t py-2"
+                    >
+                        <template v-if="record">
+                            <div>
+                                <p>
+                                    {{
+                                        key === 'load'
+                                            ? 'Mayor carga'
+                                            : 'Más repeticiones en una serie'
+                                    }}
+                                </p>
+                                <strong
+                                    >{{ format(record.value) }}
+                                    {{ record.unit ?? 'reps' }}</strong
+                                >
+                            </div>
+                            <Link
+                                :href="historyLink(record.workout)"
+                                class="jf-link"
+                                >Ver sesión del
+                                {{ formattedDate(record.date) }}</Link
+                            >
+                        </template>
+                    </div>
+                </details>
+                <details
+                    :key="group.id + '-stagnation'"
+                    class="jf-card space-y-3"
+                >
+                    <summary class="cursor-pointer text-base font-bold">
+                        Detección de estancamiento
+                    </summary>
+                    <div aria-live="polite">
+                        <p class="font-semibold">
+                            {{
+                                stagnationLabels[group.stagnation.status].title
+                            }}
+                        </p>
+                        <p class="text-sm text-muted-foreground">
+                            {{
+                                stagnationLabels[group.stagnation.status].detail
+                            }}
+                        </p>
+                    </div>
+                    <details
+                        v-if="group.stagnation.efforts.length"
+                        class="space-y-2"
+                    >
+                        <summary class="cursor-pointer font-semibold">
+                            Series evaluadas ·
+                            {{ group.stagnation.efforts.length }}
+                            {{
+                                group.stagnation.efforts.length === 1
+                                    ? 'día'
+                                    : 'días'
+                            }}
+                        </summary>
+                        <ul class="space-y-2 text-sm">
+                            <li
+                                v-for="effort in group.stagnation.efforts"
+                                :key="effort.date"
+                                class="flex flex-wrap items-baseline justify-between gap-2 border-t pt-2"
+                            >
+                                <Link
+                                    :href="historyLink(effort.workout)"
+                                    class="jf-link"
+                                    >{{ formattedDate(effort.date) }}</Link
+                                >
+                                <span
+                                    >{{
+                                        effort.kg === null
+                                            ? ''
+                                            : format(effort.kg) + ' kg × '
+                                    }}{{ effort.reps }} reps</span
+                                >
+                            </li>
+                        </ul>
+                    </details>
+                </details>
             </template>
         </template>
     </div>
